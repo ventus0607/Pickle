@@ -6,6 +6,14 @@
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer`
 
+## 내려받기 (폰에 설치)
+
+- 최신 APK: [MomDocViewer-debug.apk (v1.0)](https://github.com/ventus0607/Pickle/releases/download/v1.0/MomDocViewer-debug.apk)
+- 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
+- 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
+
+> 폰에서 위 링크를 열어 내려받은 뒤 파일을 누르면 설치됩니다. 설치 버튼이 반응하지 않으면 삼성 **자동 차단(Auto Blocker)** 이 켜져 있는지 확인하고, 설정 > 보안 및 개인정보 보호에서 잠시 꺼 주세요.
+
 ## 주요 기능
 
 | 기능 | 설명 |
