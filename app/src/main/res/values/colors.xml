@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FFFFFF</color>
+    <color name="surface">#F5F7FA</color>
+    <color name="ink">#111111</color>
+    <color name="ink_muted">#3B3F46</color>
+    <color name="primary">#0B57D0</color>
+    <color name="primary_dark">#073E99</color>
+    <color name="primary_light">#DCE8FF</color>
+    <color name="link">#0B57D0</color>
+    <color name="link_bg">#E8F0FE</color>
+    <color name="warn_bg">#FFF4D6</color>
+    <color name="warn_ink">#4A3200</color>
+    <color name="border">#C8CDD5</color>
+    <color name="white">#FFFFFF</color>
+</resources>
