@@ -30,13 +30,36 @@ object GalleryPhotoOrder {
 /**
  * v1.8 — storage permission the in-app photo picker asks for on each Android API level:
  * READ_MEDIA_IMAGES on API 33+ (Android 13+), READ_EXTERNAL_STORAGE on API 24–32.
+ *
+ * v1.8.1 — Android 14(API 34)부터는 사용자가 **‘일부 사진만 허용’** 을 고를 수 있다. 그때는
+ * READ_MEDIA_IMAGES가 거부되고 `READ_MEDIA_VISUAL_USER_SELECTED`만 허용되므로, 두 권한을
+ * 함께 요청하고 둘 중 하나라도 허용되면 사진 격자를 연다.
  */
 object PhotoPickerPermissions {
     const val READ_MEDIA_IMAGES = "android.permission.READ_MEDIA_IMAGES"
     const val READ_EXTERNAL_STORAGE = "android.permission.READ_EXTERNAL_STORAGE"
+    const val READ_MEDIA_VISUAL_USER_SELECTED =
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
 
+    /** 화면에서 대표로 보여 주는 권한(버튼 문구·설명용). */
     fun permissionForApi(api: Int): String =
         if (api >= 33) READ_MEDIA_IMAGES else READ_EXTERNAL_STORAGE
+
+    /** 실제로 요청할 권한 목록. */
+    fun permissionsForApi(api: Int): Array<String> = when {
+        api >= 34 -> arrayOf(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED)
+        api >= 33 -> arrayOf(READ_MEDIA_IMAGES)
+        else -> arrayOf(READ_EXTERNAL_STORAGE)
+    }
+
+    /**
+     * [granted] 중 하나라도 허용됐는지 — ‘일부 사진만 허용’도 사진을 고를 수 있으므로 허용으로
+     * 본다. (Android 14 미만에는 해당 권한이 없어 결과에 들어오지 않는다.)
+     */
+    fun isAnyGranted(granted: Map<String, Boolean>): Boolean =
+        granted[READ_MEDIA_IMAGES] == true ||
+            granted[READ_EXTERNAL_STORAGE] == true ||
+            granted[READ_MEDIA_VISUAL_USER_SELECTED] == true
 }
 
 /**

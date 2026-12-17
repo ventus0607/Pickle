@@ -148,6 +148,7 @@
     <string name="photos_working">사진 %1$d장으로 PDF를 만드는 중이에요…</string>
     <string name="photos_failed">사진으로 PDF를 만들지 못했어요. 다른 사진으로 다시 시도해 주세요.</string>
     <string name="photos_done">%1$d쪽 PDF를 만들었어요.</string>
+    <string name="photos_done_skipped">%1$d쪽 PDF를 만들었어요. 사진 %2$d장은 읽지 못해 빠졌어요.</string>
 
     <!-- v1.7: 펜 · 글자 선택 복사 · 문서 이름 바꾸기 -->
     <string name="pen">펜</string>
@@ -267,6 +268,9 @@
     <string name="photo_picker_next">다음 (%1$d장) · 순서/회전</string>
     <string name="photo_picker_next_zero">다음 (0장) · 순서/회전</string>
     <string name="photo_picker_max_reached">사진은 한 번에 %1$d장까지 고를 수 있어요.</string>
+    <string name="photo_picker_copy_partial">사진 %2$d장 중 %1$d장은 읽지 못해 원래 사진으로 계속 진행해요.</string>
+    <string name="photo_order_thumb_failed">사진을 불러오지 못했어요</string>
+    <string name="photo_order_thumb_retry">다시 불러오기</string>
     <string name="photo_picker_select_desc">사진 %1$d 고르기</string>
     <string name="photo_picker_selected_desc">사진 %1$d 선택됨</string>
     <string name="photo_picker_remove_desc">%1$d번 사진 빼기</string>

@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- v1.8: 앱 안 사진 선택 화면(MediaStore) — Android 13+는 READ_MEDIA_IMAGES, 12 이하는 READ_EXTERNAL_STORAGE -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- v1.8.1: Android 14+ ‘일부 사진만 허용’으로도 사진 격자를 열 수 있게 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />

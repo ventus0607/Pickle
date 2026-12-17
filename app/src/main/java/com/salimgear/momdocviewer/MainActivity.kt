@@ -226,10 +226,20 @@ class MainActivity : AppCompatActivity() {
         worker.execute {
             val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.KOREA).format(Date())
             val out = File(LocalFileCache.exportsDir(this), "사진-$stamp.pdf")
-            val result = try {
-                ImagesToPdf.createFromItems(this, items, out)
+            // v1.8.1: 마지막 순간에도 content:// 로 남아 있는 사진이 있으면 앱 개인 폴더로 복사해
+            // 두고 PDF를 만든다 (사진 선택기 읽기 권한이 끊겨 페이지가 빠지는 것을 막는다).
+            val safeItems = try {
+                val plan = PhotoCache.copyAll(this, items.map { it.uri })
+                items.mapIndexed { index, item ->
+                    item.copy(uri = plan.uris.getOrElse(index) { item.uri })
+                }
             } catch (_: Throwable) {
-                ImagesToPdf.Result(null, 0, items.size)
+                items
+            }
+            val result = try {
+                ImagesToPdf.createFromItems(this, safeItems, out)
+            } catch (_: Throwable) {
+                ImagesToPdf.Result(null, 0, safeItems.size)
             }
             runOnUiThread {
                 creatingPdf = false
@@ -240,8 +250,12 @@ class MainActivity : AppCompatActivity() {
                 }
                 Toast.makeText(
                     this,
-                    getString(R.string.photos_done, result.pages),
-                    Toast.LENGTH_SHORT
+                    if (result.skipped > 0) {
+                        getString(R.string.photos_done_skipped, result.pages, result.skipped)
+                    } else {
+                        getString(R.string.photos_done, result.pages)
+                    },
+                    Toast.LENGTH_LONG
                 ).show()
                 val intent = Intent(this, DocumentActivity::class.java).apply {
                     // Opened as a normal file so the viewer keeps its own copy in 최근 문서

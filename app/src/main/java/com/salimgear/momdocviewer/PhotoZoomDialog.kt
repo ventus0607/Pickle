@@ -118,7 +118,7 @@ class PhotoZoomDialog(
         d.show()
 
         worker.execute {
-            val bmp = try {
+            var bmp = try {
                 val decoded = ImagesToPdf.loadBitmap(
                     activity.applicationContext,
                     Uri.parse(uri),
@@ -127,6 +127,23 @@ class PhotoZoomDialog(
                 decoded?.let { if (turns == 0) it else ImagesToPdf.rotateQuarterTurns(it, turns) }
             } catch (_: Throwable) {
                 null
+            }
+            // v1.8.1: 권한·저장소가 막 붙는 순간을 피해 한 번 더 시도한다.
+            if (bmp == null) {
+                try {
+                    Thread.sleep(120L)
+                } catch (_: Throwable) {
+                }
+                bmp = try {
+                    val decoded = ImagesToPdf.loadBitmap(
+                        activity.applicationContext,
+                        Uri.parse(uri),
+                        PREVIEW_WIDTH
+                    )
+                    decoded?.let { if (turns == 0) it else ImagesToPdf.rotateQuarterTurns(it, turns) }
+                } catch (_: Throwable) {
+                    null
+                }
             }
             activity.runOnUiThread {
                 if (released || !d.isShowing) {

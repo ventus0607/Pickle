@@ -5,14 +5,14 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.8** (versionCode 13)
+- 현재 버전: **v1.8.1** (versionCode 14)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.8.apk](https://github.com/ventus0607/Pickle/releases/download/v1.8/SaebitViewer-v1.8.apk)
+- 최신 APK: [SaebitViewer-v1.8.1.apk](https://github.com/ventus0607/Pickle/releases/download/v1.8.1/SaebitViewer-v1.8.1.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.8은 v1.7.3·v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.7.3이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
+- v1.8.1은 v1.8·v1.7.3·v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.8이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -42,6 +42,7 @@
 | 도장·서명 (v1.7.2) | **도장/서명** 버튼 → 갤러리 사진(흰 배경 자동 투명) 또는 **손가락으로 서명 그리기**로 도장·서명을 등록 → PDF 위 원하는 곳을 눌러 붙이고, 끌어서 옮기기·모서리 끌어 크기 조절·크게/작게·선택 지우기·되돌리기. 문서별로 저장되고 **PDF로·공유·인쇄에 그대로 구워짐** |
 | 지문 잠금 (v1.7.2) | 설치·업데이트 후 **첫 실행에 한 번만** "지문 잠금을 켜시겠어요?" 질문(사용 안 함 / 지문 잠금 켜기). 사용 안 함이면 잠금 화면 없이 바로 열리고, 켜면 앱을 열 때와 백그라운드에서 돌아올 때 지문/화면 잠금으로 확인. 첫 화면의 **지문 잠금: 켜짐/꺼짐** 버튼으로 언제든 바꾸기 |
 | 사진 속 링크 보기 (v1.7.3) | PDF(사진으로 만든 문서 포함) 한 쪽에 링크가 있으면 그 아래에 **작은 `사진 속 링크 보기` 버튼** 하나가 생깁니다. 누르면 그 쪽에서 찾은 링크가 **목록**으로 뜨고(1개면 1개, 여러 개면 전부), 목록의 링크를 누르면 브라우저에서 열립니다. 예전의 큰 "이 쪽의 링크를 누르면 열려요" 제목 + 링크마다 큰 버튼은 없앴습니다 |
+| 사진 불러오기 수정 (v1.8.1) | v1.8에서 **사진 순서 · 회전** 화면의 썸네일이 비고 돋보기에서 `사진을 크게 불러오지 못했어요.` 가 뜨던 문제를 고쳤습니다. 고른 사진을 **앱 개인 폴더로 먼저 복사**한 뒤 다음 화면으로 넘겨 사진 읽기 권한이 끊겨도 그대로 읽히고(순서·회전·PDF 모두 복사본 사용), 넘길 때 **ClipData + `FLAG_GRANT_READ_URI_PERMISSION`** 도 함께 전달합니다. 사진 읽기는 **파일 → 스트림 → 파일 디스크립터 → 임시 파일 복사 → ImageDecoder → MediaStore 썸네일** 순서로 재시도하고, 못 읽으면 그 칸에 **`사진을 불러오지 못했어요`**(눌러서 다시 시도)를 보여 줍니다. Android 14 **‘일부 사진만 허용’** 도 지원 |
 | 사진 돋보기 (v1.7.3 → v1.8) | 사진 선택 격자와 사진 순서·회전 화면에서 사진마다 **오른쪽 위 돋보기 버튼** → 고른 회전 그대로 **전체 화면**으로 열려 두 손가락 확대(최대 6배)·끌어서 이동·두 번 눌러 확대/원래대로. 아래 미리보기는 그대로 둠 |
 | 돋보기 아이콘 (v1.7.2) | 최근 문서 검색칸·문서 내 검색칸의 돋보기가 이모지(□×로 보이던 글자) 대신 **벡터 돋보기 아이콘** |
 | 최근에 본 문서 (v1.5) | 첫 화면에 최근 연 문서를 **최신순 최대 20개**. 종류 뱃지(`PDF`/`HWP`/`HWPX`/`XLSX`/`XLS`/`CSV`/`DOCX`/`TXT`/`ZIP`), 표시 이름(바꾼 이름 우선), 열어본 시각, 크기 표시. 누르면 열기, ✕ 또는 길게 누르면 목록에서 삭제 |
@@ -73,6 +74,8 @@ MomDocViewer/
       │  │  ├─ PhotoPickerActivity.kt # (v1.8) 앱 안 사진 선택(MediaStore 최신순 격자·체크박스·번호·돋보기·아래 미리보기)
       │  │  ├─ PhotoPickerModels.kt   # (v1.8) GalleryPhoto 정렬, 권한 규칙, 선택 순서/번호 상태(단위 테스트)
       │  │  ├─ PhotoZoomDialog.kt     # (v1.8) 전체 화면 돋보기 창(최대 6배 확대) — 사진 선택·순서 화면 공용
+      │  │  ├─ PhotoCache.kt          # (v1.8.1) 고른 사진을 앱 개인 폴더로 먼저 복사(권한 끊김 대비) · 파일 이름/정리 규칙(단위 테스트)
+      │  │  ├─ PhotoShare.kt          # (v1.8.1) 사진 URI를 넘길 때 ClipData + 읽기 권한 함께 전달(단위 테스트)
       │  │  ├─ AppFonts.kt            # (v1.8) Pretendard Regular/Medium/Bold 글꼴 도우미
       │  │  ├─ DocumentActivity.kt    # 보기·검색(정확 강조)·글자 선택 복사·펜·제목 편집·공유·인쇄·PDF 변환·ZIP 목록
       │  │  ├─ FileTypeDetector.kt    # PDF/HWP/HWPX/XLSX/XLS/CSV/DOCX/TXT/ZIP 판별
@@ -128,6 +131,7 @@ MomDocViewer/
          │  ├─ PdfTextLayoutTest.kt / PenStrokeStoreTest.kt / PdfStrokeAnnotatorTest.kt  # v1.7 · v1.7.1(글자 높이)
          │  ├─ RecentDocsStoreTest.kt / RecentFormatTest.kt / PdfSearchTest.kt
          │  ├─ PhotoSelectionStateTest.kt / PhotoPickerModelsTest.kt / PretendardFontTest.kt  # (v1.8) 선택 번호·정렬·권한·글꼴 파일 검증
+         │  ├─ PhotoShareTest.kt / PhotoCacheTest.kt  # (v1.8.1) URI 권한 전달·복사본 이름/정리 규칙 검증
          └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf, sample-scaled-hwp.pdf 포함)
 ```
 
@@ -165,7 +169,7 @@ python3 tools/test-fixtures/generate.py
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v1.8.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v1.8.1.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - 예전 버전이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
    - v1.4·v1.5·v1.6이 깔려 있어 “앱이 설치되지 않음”이 뜨면, **새빛 뷰어를 한 번 삭제한 뒤** 이 파일을 설치하세요. 그 다음부터는 삭제 없이 업데이트됩니다.

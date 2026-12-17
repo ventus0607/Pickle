@@ -1,6 +1,8 @@
 package com.salimgear.momdocviewer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhotoPickerModelsTest {
@@ -48,5 +50,50 @@ class PhotoPickerModelsTest {
                 PhotoPickerPermissions.permissionForApi(api)
             )
         }
+    }
+
+    @Test
+    fun android14AlsoAsksForSelectedPhotosAccess() {
+        assertEquals(
+            listOf(
+                PhotoPickerPermissions.READ_MEDIA_IMAGES,
+                PhotoPickerPermissions.READ_MEDIA_VISUAL_USER_SELECTED
+            ),
+            PhotoPickerPermissions.permissionsForApi(34).toList()
+        )
+        assertEquals(
+            listOf(PhotoPickerPermissions.READ_MEDIA_IMAGES),
+            PhotoPickerPermissions.permissionsForApi(33).toList()
+        )
+        assertEquals(
+            listOf(PhotoPickerPermissions.READ_EXTERNAL_STORAGE),
+            PhotoPickerPermissions.permissionsForApi(24).toList()
+        )
+    }
+
+    @Test
+    fun partialPhotoAccessCountsAsGranted() {
+        // Android 14 ‘일부 사진만 허용’: READ_MEDIA_IMAGES는 거부되고 선택 권한만 허용된다.
+        assertTrue(
+            PhotoPickerPermissions.isAnyGranted(
+                mapOf(
+                    PhotoPickerPermissions.READ_MEDIA_IMAGES to false,
+                    PhotoPickerPermissions.READ_MEDIA_VISUAL_USER_SELECTED to true
+                )
+            )
+        )
+        assertTrue(
+            PhotoPickerPermissions.isAnyGranted(
+                mapOf(PhotoPickerPermissions.READ_EXTERNAL_STORAGE to true)
+            )
+        )
+        assertFalse(
+            PhotoPickerPermissions.isAnyGranted(
+                mapOf(
+                    PhotoPickerPermissions.READ_MEDIA_IMAGES to false,
+                    PhotoPickerPermissions.READ_MEDIA_VISUAL_USER_SELECTED to false
+                )
+            )
+        )
     }
 }

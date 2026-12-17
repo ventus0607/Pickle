@@ -59,6 +59,18 @@ class PhotoOrderState(initial: List<PhotoItem> = emptyList()) {
         return true
     }
 
+    /**
+     * v1.8.1 — 순서·회전은 그대로 두고 URI만 [uris]로 바꾼다 (사진을 앱 개인 폴더 복사본으로
+     * 갈아끼울 때). 장수가 다르면 아무것도 바꾸지 않고 false를 돌려준다.
+     */
+    fun replaceUris(uris: List<String>): Boolean {
+        if (uris.size != list.size) return false
+        for ((index, uri) in uris.withIndex()) {
+            list[index] = list[index].copy(uri = uri)
+        }
+        return true
+    }
+
     private fun swap(a: Int, b: Int) {
         val tmp = list[a]
         list[a] = list[b]

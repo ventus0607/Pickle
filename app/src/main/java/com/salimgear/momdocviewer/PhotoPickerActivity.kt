@@ -73,10 +73,15 @@ class PhotoPickerActivity : AppCompatActivity() {
     private var zoomDialog: PhotoZoomDialog? = null
 
     // READ_MEDIA_IMAGES (API 33+) / READ_EXTERNAL_STORAGE (API 24–32)
+    // v1.8.1: Android 14+에서는 ‘일부 사진만 허용’도 받아들이도록 두 권한을 함께 요청한다.
     private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
-        if (granted || hasPhotoPermission()) loadPhotos() else showPermissionPanel()
+        if (PhotoPickerPermissions.isAnyGranted(granted) || hasPhotoPermission()) {
+            loadPhotos()
+        } else {
+            showPermissionPanel()
+        }
     }
 
     // Fallback when permission is denied: the phone's own photo picker.
@@ -90,17 +95,7 @@ class PhotoPickerActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
-        val data = result.data ?: return@registerForActivityResult
-        val picked = ArrayList<Uri>()
-        val clip = data.clipData
-        if (clip != null) {
-            for (i in 0 until clip.itemCount) {
-                clip.getItemAt(i)?.uri?.let { picked.add(it) }
-            }
-        } else {
-            data.data?.let { picked.add(it) }
-        }
-        onSystemPicked(picked)
+        onSystemPicked(PhotoShare.urisFrom(result.data).map { Uri.parse(it) })
     }
 
     // PhotoOrderActivity returns the final order + rotations; hand them straight back to MainActivity.
@@ -140,9 +135,10 @@ class PhotoPickerActivity : AppCompatActivity() {
         photoGrid.itemAnimator = null
 
         btnPickerGrant.setOnClickListener {
-            val permission = PhotoPickerPermissions.permissionForApi(Build.VERSION.SDK_INT)
             try {
-                permissionLauncher.launch(permission)
+                permissionLauncher.launch(
+                    PhotoPickerPermissions.permissionsForApi(Build.VERSION.SDK_INT)
+                )
             } catch (_: Exception) {
                 showPermissionPanel()
             }
@@ -151,11 +147,7 @@ class PhotoPickerActivity : AppCompatActivity() {
         btnPickerNext.setOnClickListener {
             val uris = selection.uris()
             if (uris.isEmpty()) return@setOnClickListener
-            try {
-                orderLauncher.launch(PhotoOrderActivity.intent(this, uris))
-            } catch (_: Exception) {
-                Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
-            }
+            launchOrder(uris)
         }
 
         // v1.8: 화면이 다시 만들어져도(회전 등) 고른 사진 순서를 되살린다.
@@ -197,8 +189,12 @@ class PhotoPickerActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------------
 
     private fun hasPhotoPermission(): Boolean {
-        val permission = PhotoPickerPermissions.permissionForApi(Build.VERSION.SDK_INT)
-        return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+        for (permission in PhotoPickerPermissions.permissionsForApi(Build.VERSION.SDK_INT)) {
+            if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+                return true
+            }
+        }
+        return false
     }
 
     private fun showLoading() {
@@ -473,16 +469,39 @@ class PhotoPickerActivity : AppCompatActivity() {
                 // Photo picker URIs are often one-shot grants — they stay readable in this process.
             }
         }
-        val strings = uris.map { it.toString() }
-        try {
-            orderLauncher.launch(PhotoOrderActivity.intent(this, strings))
-        } catch (_: Exception) {
-            val data = Intent().putStringArrayListExtra(
-                PhotoOrderActivity.EXTRA_URIS,
-                ArrayList(strings)
-            )
-            setResult(RESULT_OK, data)
-            finish()
+        launchOrder(uris.map { it.toString() })
+    }
+
+    /**
+     * v1.8.1 — 고른 사진을 **앱 개인 폴더로 먼저 복사한 뒤** 순서·회전 화면을 연다.
+     *
+     * 사진 선택기의 `content://` 읽기 권한은 화면을 넘어갈 때 끊길 수 있어서, 썸네일이 비고
+     * `사진을 크게 불러오지 못했어요.` 토스트가 떴다. 복사본(`file://`)은 권한과 상관없이
+     * 언제든 읽히므로 순서·회전·돋보기·PDF가 모두 복사본을 쓴다([PhotoCache]).
+     */
+    private fun launchOrder(uris: List<String>) {
+        if (destroyed) return
+        btnPickerNext.isEnabled = false
+        btnPickerNext.alpha = 0.5f
+        val total = uris.size
+        worker.execute {
+            val plan = PhotoCache.copyAll(applicationContext, uris)
+            runOnUiThread {
+                if (destroyed) return@runOnUiThread
+                updateNextButton()
+                if (plan.failed > 0) {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.photo_picker_copy_partial, plan.failed, total),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                try {
+                    orderLauncher.launch(PhotoOrderActivity.intent(this, plan.uris))
+                } catch (_: Exception) {
+                    Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 

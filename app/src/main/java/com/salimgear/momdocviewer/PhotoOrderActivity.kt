@@ -41,6 +41,7 @@ class PhotoOrderActivity : AppCompatActivity() {
     private val thumbs = HashMap<String, Bitmap>()
     private val rotatedThumbs = HashMap<String, Bitmap>()
     private val decoding = HashSet<String>()
+    private val failed = HashSet<String>()
     private val worker = Executors.newSingleThreadExecutor()
     private var destroyed = false
 
@@ -74,6 +75,8 @@ class PhotoOrderActivity : AppCompatActivity() {
         btnCancel.setOnClickListener { finish() }
         btnPhotoMake.setOnClickListener { finishWithResult() }
         renderList()
+        // v1.8.1: 아직 content:// 로 남아 있는 사진은 앱 개인 폴더로 복사해 두고 복사본을 쓴다.
+        prepareLocalCopies()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -112,11 +115,36 @@ class PhotoOrderActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.photo_order_empty), Toast.LENGTH_LONG).show()
             return
         }
-        val data = Intent()
-            .putStringArrayListExtra(EXTRA_URIS, ArrayList(items.map { it.uri }))
+        // v1.8.1: 돌려줄 때도 content:// URI가 남아 있으면 ClipData + 읽기 권한을 함께 넘긴다.
+        val uris = items.map { it.uri }
+        val data = PhotoShare.putUris(Intent(), EXTRA_URIS, uris)
             .putExtra(EXTRA_TURNS, items.map { it.normalizedTurns }.toIntArray())
         setResult(RESULT_OK, data)
         finish()
+    }
+
+    /**
+     * v1.8.1 — 순서·회전 화면에 들어온 사진 중 아직 `content://` 인 것을 앱 개인 폴더로 복사해
+     * 복사본(`file://`)으로 바꾼다. 사진 선택기의 읽기 권한이 끊겨도 썸네일·돋보기·PDF가
+     * 모두 읽히게 하려는 것이다.
+     */
+    private fun prepareLocalCopies() {
+        val items = state.items()
+        if (items.none { PhotoShare.isContentUri(it.uri) }) return
+        val uris = items.map { it.uri }
+        worker.execute {
+            val plan = PhotoCache.copyAll(applicationContext, uris)
+            runOnUiThread {
+                if (destroyed || plan.copied == 0) return@runOnUiThread
+                if (state.replaceUris(plan.uris)) {
+                    for (uri in uris) {
+                        decoding.remove(uri)
+                        failed.remove(uri)
+                    }
+                    renderList()
+                }
+            }
+        }
     }
 
     private fun renderList() {
@@ -182,9 +210,23 @@ class PhotoOrderActivity : AppCompatActivity() {
             contentDescription = getString(R.string.photo_order_item_label, index + 1)
         }
 
+        // v1.8.1 — 사진을 못 읽었을 때 빈 칸 대신 이유를 보여 주고, 눌러서 다시 시도한다.
+        val tvFailed = TextView(this).apply {
+            text = getString(R.string.photo_order_thumb_failed)
+            setTextColor(ContextCompat.getColor(this@PhotoOrderActivity, R.color.ink_muted))
+            textSize = 14f
+            typeface = AppFonts.regular(this@PhotoOrderActivity)
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            contentDescription = getString(R.string.photo_order_thumb_retry)
+        }
+
         // v1.7.3: thumbnail stays as it was, with a crisp 돋보기 button on its top-right corner.
         val photoBox = FrameLayout(this)
         photoBox.addView(image, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        photoBox.addView(tvFailed, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         val btnMagnify = AppCompatImageButton(this).apply {
@@ -212,6 +254,12 @@ class PhotoOrderActivity : AppCompatActivity() {
         val cached = thumbs[item.uri]
         if (cached != null && !cached.isRecycled) {
             image.setImageBitmap(rotatedThumb(cached, item.normalizedTurns))
+        } else if (failed.contains(item.uri)) {
+            tvFailed.visibility = View.VISIBLE
+            tvFailed.setOnClickListener {
+                failed.remove(item.uri)
+                renderList()
+            }
         } else {
             decodeThumb(item.uri)
         }
@@ -277,10 +325,22 @@ class PhotoOrderActivity : AppCompatActivity() {
     private fun decodeThumb(uri: String) {
         if (!decoding.add(uri)) return
         worker.execute {
-            val bmp = try {
+            var bmp = try {
                 ImagesToPdf.loadBitmap(applicationContext, Uri.parse(uri), THUMB_WIDTH)
             } catch (_: Throwable) {
                 null
+            }
+            // v1.8.1: 첫 시도가 실패하면 아주 조금 기다렸다 한 번 더 (권한이 막 붙는 순간 대비).
+            if (bmp == null) {
+                try {
+                    Thread.sleep(120L)
+                } catch (_: Throwable) {
+                }
+                bmp = try {
+                    ImagesToPdf.loadBitmap(applicationContext, Uri.parse(uri), THUMB_WIDTH)
+                } catch (_: Throwable) {
+                    null
+                }
             }
             runOnUiThread {
                 decoding.remove(uri)
@@ -292,7 +352,11 @@ class PhotoOrderActivity : AppCompatActivity() {
                     return@runOnUiThread
                 }
                 if (bmp != null) {
+                    failed.remove(uri)
                     thumbs[uri] = bmp
+                    renderList()
+                } else {
+                    failed.add(uri)
                     renderList()
                 }
             }
@@ -343,8 +407,10 @@ class PhotoOrderActivity : AppCompatActivity() {
         private const val THUMB_WIDTH = 480
 
         fun intent(context: Context, uris: List<String>): Intent =
-            Intent(context, PhotoOrderActivity::class.java).apply {
-                putStringArrayListExtra(EXTRA_URIS, ArrayList(uris))
-            }
+            PhotoShare.putUris(
+                Intent(context, PhotoOrderActivity::class.java),
+                EXTRA_URIS,
+                uris
+            )
     }
 }
