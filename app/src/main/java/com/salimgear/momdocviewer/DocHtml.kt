@@ -166,6 +166,17 @@ table.docx td { border:1px solid #8C939C; padding:4px 6px; vertical-align:top; }
        font-size:10.5pt; line-height:1.65; }
 /* 형광펜 */
 mark.hl { padding:0; color:#111111; }
+/* v1.7: 본문 꾹 눌러 글자 선택·복사 */
+html, body { -webkit-user-select: text; user-select: text; }
+body { position: relative; }
+/* v1.7: 문서 내 찾기 표시 (전체 노랑, 현재 결과 주황) */
+mark.sb-hit { background: rgba(255,235,59,0.55); color: inherit; padding:0; border-radius:2px; }
+mark.sb-hit.sb-cur { background: rgba(255,167,38,0.65); }
+/* v1.7: 펜 그리기 레이어 (펜 모드일 때만 손가락을 받음) */
+#sb-pen-layer { position: absolute; left:0; top:0; z-index: 9999; display: none; touch-action: none; }
+#sb-pen-layer.on { display: block; }
+#sb-pen-layer svg { position: absolute; left:0; top:0; overflow: visible; }
+#sb-pen-layer polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 """.trimIndent()
 
     fun build(

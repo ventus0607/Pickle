@@ -11,8 +11,8 @@ android {
         applicationId = "com.salimgear.momdocviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.6.1"
+        versionCode = 9
+        versionName = "1.7"
     }
 
     // 서명키 고정 (설치 오류 방지)
@@ -59,6 +59,18 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+    // PDFBox-Android (PDF text layout/search tests) reads its glyph list / cmap resources from
+    // Android assets at runtime. Host JVM unit tests have no AssetManager, so PDFBox falls
+    // back to the classpath: expose the merged PDFBox assets to the unit-test runtime.
+    sourceSets {
+        getByName("test") {
+            resources.srcDirs(
+                "src/test/resources",
+                layout.buildDirectory.dir("intermediates/assets/debug/mergeDebugAssets").get().asFile
+            )
+        }
+    }
+
     packaging {
         resources {
             excludes += setOf(
@@ -73,6 +85,12 @@ android {
             )
         }
     }
+}
+
+// Host JVM unit tests need the merged PDFBox-Android assets (glyph list / cmap) on their
+// classpath; make sure asset merging happens before the unit-test resources are processed.
+tasks.matching { it.name == "processDebugUnitTestJavaRes" || it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn("mergeDebugAssets")
 }
 
 dependencies {

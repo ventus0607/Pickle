@@ -1,18 +1,18 @@
 # 새빛 뷰어 (MomDocViewer)
 
-카톡·메일로 받은 **PDF · 한글(HWP·HWPX) · 엑셀(XLSX·XLS·CSV) · 워드(DOCX) · 텍스트(TXT) · ZIP 압축파일**을 폰에서 바로 열어 보고, **형광펜·메모**를 남기고, **PDF로 바꿔 저장·공유**하는 Android 앱입니다. 폰에 설치되는 앱 이름은 **새빛 뷰어**입니다.
+카톡·메일로 받은 **PDF · 한글(HWP·HWPX) · 엑셀(XLSX·XLS·CSV) · 워드(DOCX) · 텍스트(TXT) · ZIP 압축파일**을 폰에서 바로 열어 보고, **펜으로 체크·밑줄**을 긋고, **글자를 꾹 눌러 선택해 복사**하고, **PDF로 바꿔 저장·공유**하는 Android 앱입니다. 폰에 설치되는 앱 이름은 **새빛 뷰어**입니다.
 
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.6.1** (versionCode 8)
+- 현재 버전: **v1.7** (versionCode 9)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.6.1.apk](https://github.com/ventus0607/Pickle/releases/download/v1.6.1/SaebitViewer-v1.6.1.apk)
+- 최신 APK: [SaebitViewer-v1.7.apk](https://github.com/ventus0607/Pickle/releases/download/v1.7/SaebitViewer-v1.7.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.6.1은 폰에 설치된 v1.0~v1.3과 **같은 서명 키**(고정 키)로 빌드되어, 기존 앱을 지우지 않고 덮어쓰기 업데이트됩니다.
+- v1.7은 v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.6.1이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -30,18 +30,20 @@
 | CSV/TSV (v1.6) | 쉼표·탭·세미콜론 자동 구분, 따옴표 안의 쉼표·줄바꿈 처리, EUC-KR 파일도 표로 표시 |
 | ZIP 바로 열기 (v1.6) | `.zip`을 풀지 않고 **내부 파일 목록**을 보여 주고, 누르면 앱 뷰어로 바로 열림. **CP949 한글 파일명**도 깨지지 않음(중앙 디렉터리 원본 이름 바이트를 직접 해석). 그림 파일은 기본 갤러리로 열림 |
 | 비밀번호 PDF (v1.6) | 암호가 걸린 PDF를 만나면 **비밀번호 입력창**을 띄우고, 맞으면 PDFBox로 복호화한 사본을 만들어 고해상도로 표시. 틀리면 다시 입력 안내 |
-| 형광펜 🖍 (v1.6) | 본문 글자를 길게 눌러 선택한 뒤 **🖍 형광펜** → 노란 형광 표시가 문서에 저장되어 다시 열어도 유지. 형광펜 버튼을 **길게 누르면 모두 지우기** |
-| 문서 메모 📝 (v1.6) | **📝 메모** 버튼으로 문서별 메모를 적고 저장(제목에 📝 표시). `SharedPreferences`가 아닌 앱 내부 파일에 보관해 재실행 후에도 유지 |
-| PDF 변환 📄 (v1.6) | HWP·HWPX·DOCX·XLSX·CSV·TXT 보기 화면에서 **📄 PDF로** → A4 PDF 파일을 만들어 **공유(카톡·문자)** 하거나 **폰에 저장**(저장 위치 선택) |
-| 사진 → PDF 🖼️ (v1.6) | 첫 화면의 **🖼️ 사진 여러 장 → PDF 하나로** → 갤러리에서 여러 장 선택 → 순서대로 A4 한 장씩(가로 사진은 가로 A4), 잘림·늘어남 없이 맞춰 **1개 PDF**로 생성 후 바로 열기·공유 |
-| 눈 편한 읽기 모드 🌙 (v1.6) | 보기 화면의 **🌙 보기 설정** → **기본(흰 배경) / 눈 보호(따뜻한 세피아) / 다크 모드** 3단계 + **글자 크기 6단계**(100~250%). 설정은 다음에 열 때도 유지 |
-| 최근에 본 문서 (v1.5) | 첫 화면에 최근 연 문서를 **최신순 최대 20개**. 종류 뱃지(`PDF`/`HWP`/`HWPX`/`XLSX`/`XLS`/`CSV`/`DOCX`/`TXT`/`ZIP`), 파일명, 열어본 시각, 크기 표시. 누르면 열기, ✕ 또는 길게 누르면 목록에서 삭제 |
+| 찾기 결과 정확히 표시 (v1.7) | PDF·HWP·HWPX·DOCX·XLSX·TXT 모두 **찾은 단어 자체에** 노란 형광 표시, 현재 결과는 주황색. PDF는 PDFBox 글자 좌표로 정확한 위치를 칠하고 부드럽게 이동 |
+| 글자 선택 · 복사 (v1.7) | **PDF도** 글자를 길게 누르면 단어가 선택되고 양쪽 핸들로 구역을 넓혀 **복사**. HWP·HWPX·DOCX·XLSX·TXT는 WebView 기본 길게 누르기 선택·복사 |
+| 펜 도구 (v1.7) | **펜** 버튼 → 손가락으로 체크·밑줄·동그라미를 자유롭게 그리기. 파랑/빨강/검정, 굵기 3단계, 되돌리기, 전체 지우기, 완료. PDF는 페이지별 좌표로 저장하고 PDF로·공유·인쇄에도 펜을 그려 반영 |
+| 문서 제목 바꾸기 (v1.7) | 상단 제목(또는 ✎)을 눌러 문서 표시 이름을 바꾸기. 바뀐 이름은 최근 목록에도 저장되고, ‘원래 이름으로’로 되돌릴 수 있음 |
+| 하단 도구줄 정리 (v1.7) | 작게·더 크게·형광펜·메모·보기 설정 버튼을 빼고, **PDF로 · 검색 · 공유 · 인쇄 · 펜 · 다른 문서** 6개를 글자만으로 반듯하게 배치 |
+| PDF 변환 (v1.6) | HWP·HWPX·DOCX·XLSX·CSV·TXT 보기 화면에서 **PDF로** → A4 PDF 파일을 만들어 **공유(카톡·문자)** 하거나 **폰에 저장**(저장 위치 선택) |
+| 사진 → PDF (v1.6) | 첫 화면의 **사진 여러 장 → PDF 하나로** → 갤러리에서 여러 장 선택 → 순서대로 A4 한 장씩(가로 사진은 가로 A4), 잘림·늘어남 없이 맞춰 **1개 PDF**로 생성 후 바로 열기·공유 |
+| 최근에 본 문서 (v1.5) | 첫 화면에 최근 연 문서를 **최신순 최대 20개**. 종류 뱃지(`PDF`/`HWP`/`HWPX`/`XLSX`/`XLS`/`CSV`/`DOCX`/`TXT`/`ZIP`), 표시 이름(바꾼 이름 우선), 열어본 시각, 크기 표시. 누르면 열기, ✕ 또는 길게 누르면 목록에서 삭제 |
 | 최근 제목 검색 (v1.6) | 최근 목록 위 **🔎 파일 이름으로 찾기** 입력칸에 글자를 넣으면 **실시간 필터링** |
 | 카톡 문서도 다시 열기 (v1.5) | 열 때 앱 내부 `filesDir/recent_docs/docs/`에 사본을 보관(최대 20개)하고 `takePersistableUriPermission`도 시도해, 임시 권한이 만료돼도 목록에서 다시 열림 |
 | 즐겨찾기 ⭐ (v1.5) | 각 줄의 ☆/★로 **맨 위 고정**. 다시 열어도 ⭐ 유지 |
-| 문서 내 검색 🔍 (v1.5) | 도구줄 **🔍 검색** → 이전/다음 이동. HWP·HWPX·워드·엑셀·텍스트는 WebView 찾기, PDF는 PDFBox로 글자를 추출해 해당 쪽으로 이동 |
+| 문서 내 검색 (v1.5→v1.7) | 도구줄 **검색** → 이전/다음 이동. v1.7부터 모든 형식에서 **찾은 단어 자체에** 노란/주황 표시 (PDF는 PDFBox 글자 좌표 기반 정확 표시) |
 | 공유 📤 · 인쇄 🖨 (v1.5) | `FileProvider`로 안전하게 공유, `PrintManager`로 인쇄/‘PDF로 저장’ |
-| PDF 뷰어 | `PdfRenderer` 고해상도 렌더링 + **핀치 줌(1~5배)·드래그**, 페이지별 링크 버튼 |
+| PDF 뷰어 | `PdfRenderer` 고해상도 렌더링 + **핀치 줌(1~5배)·드래그**, 페이지별 링크 버튼. v1.7부터 PDFBox 글자 좌표 레이어로 찾기 강조·길게 눌러 선택·복사·펜 지원 |
 | HWP/HWPX 뷰어 | 한글 5.0 바이너리(`.hwp`)와 `.hwpx`를 **A4 흰 종이 카드**로 렌더링. 문단 정렬·글자 크기/색/굵기/밑줄/취소선, 표 병합·열 너비·셀 배경·테두리, 본문 이미지, 문서 속 링크 |
 | 큰 글씨 UI | 버튼 54~96dp, 글씨 15~26sp, 고대비. 버튼 글씨는 좁은 화면에서도 한 줄 자동 맞춤 |
 | 브랜드 | 런처 아이콘은 원본 전체 로고(심볼 + `SAEBIT CONSULTING`), 첫 화면은 [로고 + ‘새빛 문서 뷰어’ 한 줄] → [열기 버튼 4개] → [최근 목록] |
@@ -52,7 +54,7 @@
 MomDocViewer/
 ├─ .github/workflows/build-apk.yml   # GitHub Actions: assembleDebug → app-debug.apk 아티팩트 업로드
 ├─ build.gradle.kts / settings.gradle.kts / gradle.properties
-├─ tools/test-fixtures/generate.py   # v1.6 테스트용 엑셀·워드·ZIP·암호 PDF 생성 스크립트
+├─ tools/test-fixtures/generate.py   # 테스트용 엑셀·워드·ZIP·암호 PDF·한글 PDF 생성 스크립트
 └─ app/
    ├─ build.gradle.kts
    └─ src/
@@ -61,7 +63,7 @@ MomDocViewer/
       │  ├─ java/com/salimgear/momdocviewer/
       │  │  ├─ App.kt                 # PDFBox 리소스 초기화
       │  │  ├─ MainActivity.kt        # 홈 화면(열기 버튼·사진→PDF·최근 목록·검색·⭐)
-      │  │  ├─ DocumentActivity.kt    # 보기·확대·검색·공유·인쇄·형광펜·메모·테마·PDF 변환·ZIP 목록
+      │  │  ├─ DocumentActivity.kt    # 보기·검색(정확 강조)·글자 선택 복사·펜·제목 편집·공유·인쇄·PDF 변환·ZIP 목록
       │  │  ├─ FileTypeDetector.kt    # PDF/HWP/HWPX/XLSX/XLS/CSV/DOCX/TXT/ZIP 판별
       │  │  ├─ DocHtml.kt             # 공용 A4 HTML/CSS(서식·표·이미지·테마·형광펜)
       │  │  ├─ DocTheme.kt            # 기본/세피아/다크 읽기 모드 CSS
@@ -81,16 +83,21 @@ MomDocViewer/
       │  │  ├─ PdfPageGeometry.kt     # 사진 → A4 배치 계산
       │  │  ├─ ImagesToPdf.kt         # 사진 여러 장 → PDF 1개(PdfDocument, EXIF 회전)
       │  │  ├─ HtmlToPdf.kt           # 보기 화면 → A4 PDF 캡처·저장
-      │  │  ├─ DocNotesStore.kt       # 문서별 형광펜·메모 저장
+      │  │  ├─ DocNotesStore.kt       # 문서별 옛 형광펜·메모 저장(기존 데이터 호환)
       │  │  ├─ HtmlHighlighter.kt     # 저장한 형광펜을 문서 HTML에 다시 적용
-      │  │  ├─ RecentDocsStore.kt     # 최근 문서 저장(최대 20, 중복 제거, ⭐, 내부 사본)
+      │  │  ├─ PdfTextLayout.kt      # (v1.7) PDFBox 글자 좌표 추출·정확한 찾기 위치·단어 선택 도우미
+      │  │  ├─ PdfPageView.kt         # (v1.7) PDF 페이지 위 찾기 강조·펜·글자 선택 뷰
+      │  │  ├─ PenStrokeStore.kt      # (v1.7) 문서별 펜 획 저장
+      │  │  ├─ PdfStrokeAnnotator.kt  # (v1.7) 펜을 그린 PDF 사본 만들기(PDF로·공유·인쇄)
+      │  │  ├─ WebDocScript.kt        # (v1.7) WebView 주입용 찾기 강조·펜 레이어 스크립트
+      │  │  ├─ RecentDocsStore.kt     # 최근 문서 저장(최대 20, 중복 제거, ⭐, 내부 사본, 바꾼 제목)
       │  │  ├─ RecentFormat.kt        # 최근 목록 시각·크기 표기
       │  │  ├─ PdfSearch.kt / PdfLinkExtractor.kt / ZoomablePdfLayout.kt
       │  │  └─ LocalFileCache.kt      # content:// → 임시 파일(ZIP·PDFBox용)
       │  ├─ java/javax/xml/bind/DatatypeConverter.java  # Android에 없는 javax.xml.bind 최소 스텁
       │  └─ res/
       │     ├─ layout/ activity_main.xml, activity_document.xml, item_recent.xml
-      │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox
+      │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7)
       │     └─ drawable/… values/…    # 배경·뱃지 드로어블, 색/문자열/테마
       └─ test/
          ├─ java/com/salimgear/momdocviewer/
@@ -104,8 +111,9 @@ MomDocViewer/
          │  ├─ PdfPageGeometryTest.kt                    # 사진→A4 배치
          │  ├─ HtmlHighlighterTest.kt / DocNotesStore    # 형광펜·메모 저장·재적용
          │  ├─ HwpParserTest.kt / HwpxParserTest.kt / DocHtmlTest.kt
+         │  ├─ PdfTextLayoutTest.kt / PenStrokeStoreTest.kt / PdfStrokeAnnotatorTest.kt  # v1.7
          │  ├─ RecentDocsStoreTest.kt / RecentFormatTest.kt / PdfSearchTest.kt
-         └─ resources/  # generate.py로 만든 테스트 문서들
+         └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf 포함)
 ```
 
 ## 빌드 방법
@@ -142,7 +150,7 @@ python3 tools/test-fixtures/generate.py
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v1.6.1.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v1.7.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - 예전 버전이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
    - v1.4·v1.5·v1.6이 깔려 있어 “앱이 설치되지 않음”이 뜨면, **새빛 뷰어를 한 번 삭제한 뒤** 이 파일을 설치하세요. 그 다음부터는 삭제 없이 업데이트됩니다.
@@ -154,13 +162,16 @@ python3 tools/test-fixtures/generate.py
 4. 버튼 아래 **🕘 최근에 본 문서**가 보입니다.
    - 위의 **🔎 파일 이름으로 찾기**에 글자를 넣으면 원하는 문서만 남습니다.
    - 누르면 바로 열립니다. **☆는 ⭐(맨 위 고정)**, **✕는 목록에서 지우기**(원본은 지워지지 않음).
-5. 문서를 연 뒤 위쪽 도구줄에서
-   - **🖍 형광펜**: 본문 글자를 길게 눌러 선택한 다음 누르면 노랗게 표시됩니다(다시 열어도 남음, 길게 누르면 모두 지우기).
-   - **📝 메모**: 이 문서에 대한 메모를 적어 둡니다.
-   - **🌙 보기 설정**: 기본/눈 보호/다크 배경과 글자 크기를 고릅니다.
-   - **📄 PDF로**: 엑셀·워드·한글 문서를 PDF로 만들어 카톡으로 보내거나 폰에 저장합니다.
-6. 아래쪽 도구줄에서 **🔍 검색**, **📤 공유**, **🖨 인쇄**를 쓸 수 있습니다.
-7. **두 손가락으로 벌리면** 문서가 커지고, 손가락으로 끌어서 옮길 수 있습니다.
+5. 문서를 연 뒤
+   - **제목을 누르면** 문서 표시 이름을 바꿀 수 있습니다(✎). 바꾼 이름은 최근 목록에도 남습니다.
+   - **PDF로**: 엑셀·워드·한글 문서를 PDF로 만들어 카톡으로 보내거나 폰에 저장합니다.
+   - **검색**: 찾을 글자를 넣으면 찾은 단어에 노랗게 표시되고 현재 결과는 주황색입니다. ‘이전/다음’으로 이동합니다.
+   - **공유 · 인쇄 · 다른 문서**는 아래쪽 두 번째 줄에 있습니다.
+6. **펜** 버튼을 누르면 손가락으로 체크·밑줄·동그라미를 그릴 수 있습니다.
+   - 파랑/빨강/검정 색, 굵기(가늘게·보통·굵게), 되돌리기, 전체 지우기를 펜 도구줄에서 고릅니다.
+   - 다 그렸으면 **완료**를 누릅니다. 펜 표시는 문서별로 저장되고, PDF는 ‘PDF로·공유·인쇄’에도 함께 그려집니다.
+7. **PDF도 글자를 길게 누르면** 단어가 선택되고, 양쪽 핸들로 범위를 넓혀 상단의 **복사**를 누르면 복사됩니다. 한글·워드·엑셀·텍스트는 글자를 길게 눌러 선택·복사합니다.
+8. **두 손가락으로 벌리면** 문서가 커지고, 손가락으로 끌어서 옮길 수 있습니다.
 
 > 참고: 열기 암호가 걸린 `.hwp`와 한글 2.0~3.0 시절의 아주 오래된 `.hwp`, 예전 워드 `.doc`는 열 수 없고 그 이유를 화면에 안내합니다. PDF는 비밀번호를 입력하면 열립니다. 한글/워드에서 ‘다른 이름으로 저장 → HWPX/DOCX/PDF’로 저장하면 열립니다.
 

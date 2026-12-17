@@ -203,4 +203,45 @@ class RecentDocsStoreTest {
         store.record("content://a", "  \n ", "PDF", openedAt = 100L, openCopySource = copyOf("z"))
         assertEquals("문서", store.list()[0].name)
     }
+
+    @Test
+    fun displayNameIsPersistedAndKeptAcrossReopen() {
+        val store = newStore()
+        store.record("content://a", "재직증명서(서남규).pdf", "PDF", openedAt = 1000L, openCopySource = copyOf("aaa"))
+        assertTrue(store.setDisplayName("content://a", "  서남규 재직증명서  "))
+        assertEquals("서남규 재직증명서", store.displayNameFor("content://a"))
+
+        // Reload from disk: the custom title is in the recent metadata.
+        val reloaded = newStore().list().single()
+        assertEquals("서남규 재직증명서", reloaded.displayName)
+        assertEquals("재직증명서(서남규).pdf", reloaded.name)
+
+        // Re-opening the same URI keeps the custom title (and the original file name).
+        store.record("content://a", "재직증명서(서남규).pdf", "PDF", openedAt = 2000L, openCopySource = copyOf("aaa"))
+        assertEquals("서남규 재직증명서", store.displayNameFor("content://a"))
+        assertEquals("재직증명서(서남규).pdf", store.list().single().name)
+
+        // The same attachment arriving under a fresh KakaoTalk URI keeps the title too.
+        store.record("content://kakao/new", "재직증명서(서남규).pdf", "PDF", openedAt = 3000L, openCopySource = copyOf("aaa"))
+        val moved = store.list().single()
+        assertEquals("content://kakao/new", moved.uri)
+        assertEquals("서남규 재직증명서", moved.displayName)
+
+        // Empty string restores the original file name display.
+        assertTrue(store.setDisplayName("content://kakao/new", ""))
+        assertEquals("", newStore().displayNameFor("content://kakao/new"))
+        assertFalse(store.setDisplayName("content://missing", "x"))
+        assertEquals("", store.displayNameFor("content://missing"))
+    }
+
+    @Test
+    fun displayNameSurvivesRemoveOfOtherEntriesAndStripsNewlines() {
+        val store = newStore()
+        store.record("content://a", "a.pdf", "PDF", openedAt = 1000L, openCopySource = copyOf("a"))
+        store.record("content://b", "b.pdf", "PDF", openedAt = 2000L, openCopySource = copyOf("b"))
+        store.setDisplayName("content://a", "첫\n줄 이름")
+        store.remove("content://b")
+        val a = newStore().list().single()
+        assertEquals("첫 줄 이름", a.displayName)
+    }
 }

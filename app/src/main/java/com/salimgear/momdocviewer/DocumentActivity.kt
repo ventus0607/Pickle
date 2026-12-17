@@ -3,6 +3,7 @@ package com.salimgear.momdocviewer
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -19,18 +20,19 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.OpenableColumns
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -46,6 +48,7 @@ import org.json.JSONTokener
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class DocumentActivity : AppCompatActivity() {
@@ -59,10 +62,13 @@ class DocumentActivity : AppCompatActivity() {
     private lateinit var loadingBox: LinearLayout
     private lateinit var tvLoading: TextView
     private lateinit var bottomBar: LinearLayout
-    private lateinit var btnZoomIn: MaterialButton
-    private lateinit var btnZoomOut: MaterialButton
-    private lateinit var toolBar: LinearLayout
-    private lateinit var extraBar: LinearLayout
+    private lateinit var penBar: LinearLayout
+    private lateinit var selectionBar: LinearLayout
+    private lateinit var btnPen: MaterialButton
+    private lateinit var btnPenWidth: MaterialButton
+    private lateinit var btnPenBlue: MaterialButton
+    private lateinit var btnPenRed: MaterialButton
+    private lateinit var btnPenBlack: MaterialButton
     private lateinit var searchBar: LinearLayout
     private lateinit var etSearch: EditText
     private lateinit var tvSearchStatus: TextView
@@ -72,6 +78,7 @@ class DocumentActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val pageBitmaps = ArrayList<Bitmap>()
     private val pageAnchors = HashMap<Int, TextView>()
+    private val pageViews = HashMap<Int, PdfPageView>()
 
     @Volatile private var renderToken = 0
     @Volatile private var currentType: DocType = DocType.UNKNOWN
@@ -82,6 +89,7 @@ class DocumentActivity : AppCompatActivity() {
     @Volatile private var currentUri: Uri? = null
     @Volatile private var currentLocalFile: File? = null
     @Volatile private var currentDocName: String = "문서"
+    @Volatile private var currentDisplayTitle: String = "문서"
     @Volatile private var currentRecordKey: String = ""
 
     /** HTML of the open document, kept so 형광펜 · 보기 설정 · PDF 변환 can re-render it. */
@@ -94,16 +102,23 @@ class DocumentActivity : AppCompatActivity() {
     private var pendingPdfFile: File? = null
 
     private val notes by lazy { DocNotesStore(filesDir) }
+    private val penStore by lazy { PenStrokeStore(filesDir) }
 
     // Search state
     private var searchOpen = false
     private var searchQuery = ""
     private var webMatches = 0
-    @Volatile private var pdfPageTexts: List<String>? = null
-    private var pdfSearchPages: List<Int> = emptyList()
-    private var pdfSearchIndex = 0
+    @Volatile private var pdfLayouts: List<PdfPageText>? = null
+    private var pdfMatches: List<PdfMatch> = emptyList()
+    private var pdfMatchIndex = 0
     private var highlightedPdfPage: Int? = null
     @Volatile private var pdfSearchToken = 0
+
+    // v1.7 pen / PDF text selection state
+    private var penMode = false
+    private var penWidthIndex = 1
+    private var penColor = PEN_COLORS[0]
+    private var selectedPageView: PdfPageView? = null
 
     private val pickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -151,10 +166,13 @@ class DocumentActivity : AppCompatActivity() {
         loadingBox = findViewById(R.id.loadingBox)
         tvLoading = findViewById(R.id.tvLoading)
         bottomBar = findViewById(R.id.bottomBar)
-        btnZoomIn = findViewById(R.id.btnZoomIn)
-        btnZoomOut = findViewById(R.id.btnZoomOut)
-        toolBar = findViewById(R.id.toolBar)
-        extraBar = findViewById(R.id.extraBar)
+        penBar = findViewById(R.id.penBar)
+        selectionBar = findViewById(R.id.selectionBar)
+        btnPen = findViewById(R.id.btnPen)
+        btnPenWidth = findViewById(R.id.btnPenWidth)
+        btnPenBlue = findViewById(R.id.btnPenBlue)
+        btnPenRed = findViewById(R.id.btnPenRed)
+        btnPenBlack = findViewById(R.id.btnPenBlack)
         searchBar = findViewById(R.id.searchBar)
         etSearch = findViewById(R.id.etSearch)
         tvSearchStatus = findViewById(R.id.tvSearchStatus)
@@ -169,10 +187,13 @@ class DocumentActivity : AppCompatActivity() {
         val btnSearchClose: MaterialButton = findViewById(R.id.btnSearchClose)
         val btnSearchPrev: MaterialButton = findViewById(R.id.btnSearchPrev)
         val btnSearchNext: MaterialButton = findViewById(R.id.btnSearchNext)
-        val btnHighlight: MaterialButton = findViewById(R.id.btnHighlight)
-        val btnMemo: MaterialButton = findViewById(R.id.btnMemo)
-        val btnTheme: MaterialButton = findViewById(R.id.btnTheme)
         val btnPdf: MaterialButton = findViewById(R.id.btnPdf)
+        val btnTitleEdit: TextView = findViewById(R.id.btnTitleEdit)
+        val btnSelectionCopy: MaterialButton = findViewById(R.id.btnSelectionCopy)
+        val btnSelectionCancel: MaterialButton = findViewById(R.id.btnSelectionCancel)
+        val btnPenDone: MaterialButton = findViewById(R.id.btnPenDone)
+        val btnPenUndo: MaterialButton = findViewById(R.id.btnPenUndo)
+        val btnPenClear: MaterialButton = findViewById(R.id.btnPenClear)
 
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         theme = DocTheme.fromName(prefs.getString(PREF_THEME, null))
@@ -181,22 +202,27 @@ class DocumentActivity : AppCompatActivity() {
 
         btnBack.setOnClickListener { finish() }
         btnOpenAnother.setOnClickListener { launchPicker() }
-        btnZoomIn.setOnClickListener { changeZoom(+1) }
-        btnZoomOut.setOnClickListener { changeZoom(-1) }
         btnSearch.setOnClickListener { toggleSearchBar() }
         btnShare.setOnClickListener { shareCurrentDocument() }
         btnPrint.setOnClickListener { printCurrentDocument() }
         btnSearchClose.setOnClickListener { hideSearchBar(clearWeb = true) }
         btnSearchPrev.setOnClickListener { searchNavigate(forward = false) }
         btnSearchNext.setOnClickListener { searchNavigate(forward = true) }
-        btnHighlight.setOnClickListener { addHighlight() }
-        btnHighlight.setOnLongClickListener {
-            confirmClearHighlights()
-            true
-        }
-        btnMemo.setOnClickListener { editMemo() }
-        btnTheme.setOnClickListener { openReadingSettings() }
         btnPdf.setOnClickListener { exportPdf() }
+        // v1.7: 상단 제목을 누르면 문서 이름 편집
+        tvTitle.setOnClickListener { showRenameDialog() }
+        btnTitleEdit.setOnClickListener { showRenameDialog() }
+        // v1.7: 펜 도구
+        btnPen.setOnClickListener { togglePenMode() }
+        btnPenDone.setOnClickListener { setPenMode(false) }
+        btnPenUndo.setOnClickListener { undoPenStroke() }
+        btnPenClear.setOnClickListener { confirmClearPen() }
+        btnPenWidth.setOnClickListener { cyclePenWidth() }
+        btnPenBlue.setOnClickListener { setPenColor(PEN_COLORS[0]) }
+        btnPenRed.setOnClickListener { setPenColor(PEN_COLORS[1]) }
+        btnPenBlack.setOnClickListener { setPenColor(PEN_COLORS[2]) }
+        btnSelectionCopy.setOnClickListener { copyPdfSelection() }
+        btnSelectionCancel.setOnClickListener { clearPdfSelection() }
         etSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 startSearch(etSearch.text.toString())
@@ -205,7 +231,7 @@ class DocumentActivity : AppCompatActivity() {
                 false
             }
         }
-
+        updatePenChrome()
         configureWebView()
         handleIntent(intent)
     }
@@ -288,15 +314,18 @@ class DocumentActivity : AppCompatActivity() {
 
         val name = FileTypeDetector.displayNameOf(this, uri) ?: fallbackName
         currentDocName = name
+        currentDisplayTitle = name
         tvTitle.text = name
-        updateMemoBadge()
 
         // A new document starts with a clean search bar and no cached PDF text.
+        setPenMode(false)
         clearSearchState()
+        clearPdfSelection()
+        pdfLayouts = null
+        pdfMatches = emptyList()
+        pdfMatchIndex = 0
         currentLocalFile = null
         currentType = DocType.UNKNOWN
-        toolBar.visibility = View.VISIBLE
-        extraBar.visibility = View.VISIBLE
 
         renderToken++
         val token = renderToken
@@ -309,8 +338,15 @@ class DocumentActivity : AppCompatActivity() {
                 DocType.UNKNOWN
             }
             recordRecent(recordKey, name, type, uri, fromLocalCopy)
+            val savedTitle = try {
+                RecentDocsStore(applicationContext.filesDir).displayNameFor(recordKey)
+            } catch (_: Exception) {
+                ""
+            }
             runOnUiThread {
                 if (token != renderToken || isDestroyed) return@runOnUiThread
+                currentDisplayTitle = savedTitle.ifBlank { name }
+                updateTitle()
                 when (type) {
                     DocType.PDF -> showPdf(uri, name)
                     DocType.HWP, DocType.HWPX, DocType.DOCX, DocType.XLSX, DocType.XLS,
@@ -403,8 +439,7 @@ class DocumentActivity : AppCompatActivity() {
         webView.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
-        toolBar.visibility = View.VISIBLE
-        extraBar.visibility = View.VISIBLE
+        penBar.visibility = if (penMode) View.VISIBLE else View.GONE
         showLoading(getString(R.string.loading_pdf))
         if (localOverride != null) currentLocalFile = localOverride
 
@@ -426,9 +461,17 @@ class DocumentActivity : AppCompatActivity() {
                 } catch (_: Throwable) {
                     emptyMap()
                 }
+                // v1.7: glyph positions power the exact search highlight and the selectable
+                // PDF text layer. Extracted once per document on the worker thread.
+                val layouts = try {
+                    PdfTextExtractor.extractLayout(applicationContext, uri)
+                } catch (_: Throwable) {
+                    emptyList()
+                }
                 pdfPfd = pfd
                 pdfDocument = renderer
                 pdfLinks = links
+                pdfLayouts = layouts
                 opened = true
                 renderPdfPages(token)
             } catch (t: Throwable) {
@@ -574,7 +617,7 @@ class DocumentActivity : AppCompatActivity() {
                 }
                 val bmp = bitmap
                 if (bmp != null) {
-                    pages.add(RenderedPage(i, bmp, pdfLinks[i] ?: emptyList()))
+                    pages.add(RenderedPage(i, bmp, pdfLinks[i] ?: emptyList(), pdfLayouts?.getOrNull(i)))
                 }
             }
 
@@ -609,8 +652,13 @@ class DocumentActivity : AppCompatActivity() {
         messageScroll.visibility = View.GONE
         zipScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
-        toolBar.visibility = View.VISIBLE
-        extraBar.visibility = View.VISIBLE
+        penBar.visibility = if (penMode) View.VISIBLE else View.GONE
+        val docKey = currentRecordKey
+        val allStrokes = try {
+            penStore.strokes(docKey)
+        } catch (_: Exception) {
+            emptyList()
+        }
 
         for (rp in pages) {
             pageBitmaps.add(rp.bitmap)
@@ -629,18 +677,37 @@ class DocumentActivity : AppCompatActivity() {
             pageAnchors[rp.index] = pageLabel
             pdfPages.addView(pageLabel)
 
-            val image = ImageView(this).apply {
-                setImageBitmap(rp.bitmap)
-                adjustViewBounds = true
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setBackgroundColor(Color.WHITE)
+            // v1.7: bitmap + selectable text layer (PDFBox glyphs) + search highlight + pen
+            val pageView = PdfPageView(this).apply {
+                pageIndex = rp.index
+                setBitmap(rp.bitmap)
+                pageText = rp.text
+                penMode = this@DocumentActivity.penMode
+                penColor = this@DocumentActivity.penColor
+                penWidthNorm = PDF_PEN_WIDTHS[penWidthIndex]
+                setStrokes(allStrokes.filter { it.page == rp.index })
                 contentDescription = getString(R.string.page_label, rp.index + 1)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
+                listener = object : PdfPageView.Listener {
+                    override fun onPenStrokeFinished(view: PdfPageView, stroke: PenStroke) {
+                        worker.execute {
+                            try {
+                                penStore.add(docKey, stroke)
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+
+                    override fun onSelectionChanged(view: PdfPageView?, text: String?) {
+                        onPdfSelectionChanged(view, text)
+                    }
+                }
             }
-            pdfPages.addView(image)
+            pageViews[rp.index] = pageView
+            pdfPages.addView(pageView)
 
             if (rp.links.isNotEmpty()) {
                 val linkTitle = TextView(this).apply {
@@ -718,8 +785,7 @@ class DocumentActivity : AppCompatActivity() {
         messageScroll.visibility = View.GONE
         zipScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
-        toolBar.visibility = View.VISIBLE
-        extraBar.visibility = View.VISIBLE
+        penBar.visibility = if (penMode) View.VISIBLE else View.GONE
         showLoading(loadingTextFor(type))
 
         val token = ++renderToken
@@ -825,8 +891,8 @@ class DocumentActivity : AppCompatActivity() {
     private fun configureWebView() {
         webView.settings.apply {
             // Only the app's own generated HTML is loaded here (data: base URL, no file or
-            // content access); JavaScript is needed to read the text the user selected for
-            // 형광펜, and every network request is blocked below.
+            // content access); JavaScript powers in-page search highlighting and the pen
+            // layer, and every network request is blocked below.
             javaScriptEnabled = true
             domStorageEnabled = false
             allowFileAccess = false
@@ -843,17 +909,9 @@ class DocumentActivity : AppCompatActivity() {
         webView.setInitialScale(0)
         // Same light gray as the page background in DocHtml so overscroll looks seamless.
         webView.setBackgroundColor(Color.parseColor("#E7EAEE"))
-        webView.setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
-            if (!searchOpen || searchQuery.isEmpty()) return@setFindListener
-            if (currentType == DocType.PDF) return@setFindListener
-            webMatches = numberOfMatches
-            if (numberOfMatches <= 0) {
-                tvSearchStatus.text = getString(R.string.search_no_result)
-            } else {
-                val ordinal = activeMatchOrdinal.coerceIn(0, numberOfMatches - 1) + 1
-                tvSearchStatus.text = getString(R.string.search_result_count, ordinal, numberOfMatches)
-            }
-        }
+        // v1.7: long-press text selection + copy must work for HTML documents as well.
+        webView.isLongClickable = true
+        webView.addJavascriptInterface(PenBridge(), "SbPen")
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
@@ -886,7 +944,11 @@ class DocumentActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 if (isDestroyed) return
                 try {
-                    view?.evaluateJavascript(SELECTION_HOOK_JS, null)
+                    view?.evaluateJavascript(WebDocScript.JS, null)
+                    applyWebPenState()
+                    if (searchOpen && searchQuery.isNotEmpty() && currentType != DocType.PDF) {
+                        runWebSearch(searchQuery)
+                    }
                 } catch (_: Exception) {
                 }
                 if (pendingScrollY >= 0) {
@@ -936,26 +998,6 @@ class DocumentActivity : AppCompatActivity() {
         }
     }
 
-    private fun changeZoom(delta: Int) {
-        when (currentType) {
-            DocType.PDF -> pdfZoom.zoomStep(delta)
-            DocType.UNKNOWN -> {}
-            else -> changeFont(delta)
-        }
-    }
-
-    private fun changeFont(delta: Int) {
-        if (currentHtml == null) return
-        val next = (fontIndex + delta).coerceIn(0, FONT_ZOOM_LEVELS.size - 1)
-        if (next == fontIndex) return
-        fontIndex = next
-        webZoomIndex = next
-        getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putInt(PREF_FONT, fontIndex).apply()
-        webView.settings.textZoom = FONT_ZOOM_LEVELS[next]
-        toast(getString(R.string.font_size_changed, FONT_ZOOM_LEVELS[next]))
-    }
-
     private fun launchPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -978,127 +1020,345 @@ class DocumentActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------------------------
-    // 형광펜 · 메모 · 보기 설정
+    // 문서 제목 편집 (v1.7)
     // ---------------------------------------------------------------------------------------
 
-    private fun addHighlight() {
-        if (currentHtml == null || webView.visibility != View.VISIBLE) {
-            toast(getString(R.string.highlight_unavailable))
+    private fun updateTitle() {
+        tvTitle.text = currentDisplayTitle
+    }
+
+    private fun showRenameDialog() {
+        val input = EditText(this).apply {
+            setText(currentDisplayTitle)
+            hint = getString(R.string.title_edit_hint)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+            selectAll()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.title_edit_title)
+            .setView(padded(input))
+            .setPositiveButton(R.string.title_edit_save) { _, _ ->
+                val next = input.text.toString().trim().replace('\n', ' ').replace('\r', ' ').take(120)
+                val title = next.ifBlank { currentDocName }
+                currentDisplayTitle = title
+                updateTitle()
+                val savedForRecent = if (title == currentDocName) "" else title
+                worker.execute {
+                    try {
+                        RecentDocsStore(applicationContext.filesDir)
+                            .setDisplayName(currentRecordKey, savedForRecent)
+                    } catch (_: Exception) {
+                    }
+                }
+                toast(if (title == currentDocName) getString(R.string.title_reset_done) else getString(R.string.title_renamed))
+            }
+            .setNeutralButton(R.string.title_edit_reset) { _, _ ->
+                currentDisplayTitle = currentDocName
+                updateTitle()
+                worker.execute {
+                    try {
+                        RecentDocsStore(applicationContext.filesDir).setDisplayName(currentRecordKey, "")
+                    } catch (_: Exception) {
+                    }
+                }
+                toast(getString(R.string.title_reset_done))
+            }
+            .setNegativeButton(R.string.title_edit_cancel, null)
+        dialog.show()
+        input.requestFocus()
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // PDF 글자 선택 · 복사 (v1.7)
+    // ---------------------------------------------------------------------------------------
+
+    private fun onPdfSelectionChanged(view: PdfPageView?, text: String?) {
+        if (view == null || text.isNullOrEmpty()) {
+            if (selectedPageView === view || text == null) {
+                selectedPageView = null
+                selectionBar.visibility = View.GONE
+            }
             return
         }
-        val js = "(function(){try{var s=window.__sbSel||String(window.getSelection()||'');" +
-            "window.__sbSel='';return s;}catch(e){return '';}})()"
-        webView.evaluateJavascript(js) { result ->
-            val selected = decodeJsString(result)
-            val snippet = selected.trim().replace(Regex("\\s+"), " ").take(MAX_HIGHLIGHT_CHARS)
-            if (snippet.isBlank()) {
-                toast(getString(R.string.highlight_select_first))
-                return@evaluateJavascript
-            }
-            val record = notes.addHighlight(currentRecordKey, snippet) ?: return@evaluateJavascript
-            val applied = HtmlHighlighter.apply(currentHtml ?: "", notes.highlights(currentRecordKey))
-            if (!applied.contains("class=\"hl\"")) {
-                notes.removeLastHighlight(currentRecordKey)
-                toast(getString(R.string.highlight_failed))
-                return@evaluateJavascript
-            }
-            renderHtml(keepScroll = true)
-            toast(getString(R.string.highlight_added))
+        selectedPageView = view
+        selectionBar.visibility = View.VISIBLE
+    }
+
+    private fun copyPdfSelection() {
+        val text = selectedPageView?.selectedText()
+        if (text.isNullOrEmpty()) {
+            clearPdfSelection()
+            return
+        }
+        try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("텍스트", text))
+            toast(getString(R.string.selection_copied))
+        } catch (_: Exception) {
+            toast(getString(R.string.selection_copied))
+        }
+        clearPdfSelection()
+    }
+
+    private fun clearPdfSelection() {
+        for (v in pageViews.values) {
+            v.clearSelection()
+        }
+        selectedPageView = null
+        try {
+            selectionBar.visibility = View.GONE
+        } catch (_: Exception) {
         }
     }
 
-    private fun confirmClearHighlights() {
+    // ---------------------------------------------------------------------------------------
+    // 펜 도구 (v1.7): PDF는 페이지 뷰, HTML 문서는 WebView 펜 레이어
+    // ---------------------------------------------------------------------------------------
+
+    private fun togglePenMode() {
+        if (!penMode) {
+            if (currentType == DocType.UNKNOWN || currentType == DocType.ZIP ||
+                currentType == DocType.HWP_LEGACY
+            ) {
+                toast(getString(R.string.pen_unavailable))
+                return
+            }
+            if (currentType == DocType.PDF && pdfZoom.visibility != View.VISIBLE) {
+                toast(getString(R.string.pen_unavailable))
+                return
+            }
+            if (currentType != DocType.PDF && webView.visibility != View.VISIBLE) {
+                toast(getString(R.string.pen_unavailable))
+                return
+            }
+        }
+        setPenMode(!penMode)
+    }
+
+    private fun setPenMode(on: Boolean) {
+        penMode = on
+        if (on) {
+            clearPdfSelection()
+            if (searchOpen) hideSearchBar(clearWeb = false)
+        }
+        penBar.visibility = if (on) View.VISIBLE else View.GONE
+        // 펜 모드일 때는 하단 도구줄을 접어 그릴 공간을 넓힌다 (완료는 펜 도구에 있음).
+        val docView = currentType != DocType.UNKNOWN && currentType != DocType.ZIP &&
+            currentType != DocType.HWP_LEGACY
+        if (docView) {
+            bottomBar.visibility = if (on) View.GONE else View.VISIBLE
+        }
+        btnPen.text = getString(if (on) R.string.pen_on else R.string.pen)
+        pdfZoom.penMode = on
+        for (v in pageViews.values) v.penMode = on
+        if (currentType == DocType.PDF) {
+            updatePenChrome()
+        } else if (webView.visibility == View.VISIBLE) {
+            applyWebPenState()
+        }
+        if (on) toast(getString(R.string.pen_mode_on))
+    }
+
+    private fun setPenColor(color: String) {
+        penColor = color
+        updatePenChrome()
+    }
+
+    private fun cyclePenWidth() {
+        penWidthIndex = (penWidthIndex + 1) % PEN_WIDTH_LABELS.size
+        updatePenChrome()
+    }
+
+    private fun updatePenChrome() {
+        if (!::btnPenWidth.isInitialized) return
+        btnPenWidth.text = getString(R.string.pen_width_button, PEN_WIDTH_LABELS[penWidthIndex])
+        tintColorButton(btnPenBlue, penColor == PEN_COLORS[0])
+        tintColorButton(btnPenRed, penColor == PEN_COLORS[1])
+        tintColorButton(btnPenBlack, penColor == PEN_COLORS[2])
+        for (v in pageViews.values) {
+            v.penColor = penColor
+            v.penWidthNorm = PDF_PEN_WIDTHS[penWidthIndex]
+            v.invalidate()
+        }
+        if (webView.visibility == View.VISIBLE) {
+            try {
+                webView.evaluateJavascript(
+                    "window.__sbDocPenColor && window.__sbDocPenColor('" + penColor + "');" +
+                        "window.__sbDocPenWidth && window.__sbDocPenWidth(" + HTML_PEN_WIDTHS[penWidthIndex] + ");",
+                    null
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun tintColorButton(button: MaterialButton, selected: Boolean) {
+        button.alpha = if (selected) 1f else 0.55f
+        button.strokeWidth = if (selected) dp(3) else 0
+        button.strokeColor = ColorStateList.valueOf(Color.WHITE)
+    }
+
+    /** Loads saved pen strokes into the WebView and applies pen on/off, color and width. */
+    private fun applyWebPenState() {
+        if (webView.visibility != View.VISIBLE) return
+        try {
+            webView.evaluateJavascript("window.__sbDocPenLoad && window.__sbDocPenLoad(" + jsStrokesArray() + ");", null)
+            webView.evaluateJavascript(
+                "window.__sbDocPenColor && window.__sbDocPenColor('" + penColor + "');" +
+                    "window.__sbDocPenWidth && window.__sbDocPenWidth(" + HTML_PEN_WIDTHS[penWidthIndex] + ");" +
+                    "window.__sbDocPenSetEnabled && window.__sbDocPenSetEnabled(" + (if (penMode) "true" else "false") + ");",
+                null
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun jsStrokesArray(): String {
+        val list = try {
+            penStore.strokes(currentRecordKey).filter { it.page == PenStroke.HTML_PAGE }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val sb = StringBuilder("[")
+        for ((i, s) in list.withIndex()) {
+            if (i > 0) sb.append(',')
+            val safeColor = if (s.color.matches(Regex("#[0-9A-Fa-f]{6}"))) s.color else PEN_COLORS[0]
+            sb.append("{\"color\":\"").append(safeColor).append("\",\"width\":")
+                .append(String.format(Locale.US, "%.2f", s.width)).append(",\"points\":[")
+            for ((j, p) in s.points.withIndex()) {
+                if (j > 0) sb.append(',')
+                sb.append('[').append(fmtJsFloat(p.x)).append(',').append(fmtJsFloat(p.y)).append(']')
+            }
+            sb.append("]}")
+        }
+        sb.append(']')
+        return sb.toString()
+    }
+
+    private fun fmtJsFloat(v: Float): String = String.format(Locale.US, "%.1f", v)
+
+    private fun undoPenStroke() {
+        when {
+            currentType == DocType.PDF -> {
+                val removed = try {
+                    penStore.removeLast(currentRecordKey)
+                } catch (_: Exception) {
+                    false
+                }
+                if (!removed) {
+                    toast(getString(R.string.pen_undo_empty))
+                } else {
+                    reloadPdfStrokes()
+                }
+            }
+            webView.visibility == View.VISIBLE -> {
+                try {
+                    webView.evaluateJavascript(
+                        "(function(){try{return window.__sbDocPenUndo ? window.__sbDocPenUndo() : 'false';}catch(e){return 'false';}})()"
+                    ) { result ->
+                        if (decodeJsString(result) != "true") toast(getString(R.string.pen_undo_empty))
+                    }
+                } catch (_: Exception) {
+                    toast(getString(R.string.pen_undo_empty))
+                }
+            }
+            else -> toast(getString(R.string.pen_undo_empty))
+        }
+    }
+
+    private fun confirmClearPen() {
         val count = try {
-            notes.highlights(currentRecordKey).size
+            penStore.count(currentRecordKey)
         } catch (_: Exception) {
             0
         }
         if (count == 0) {
-            toast(getString(R.string.highlight_none))
+            toast(getString(R.string.pen_undo_empty))
             return
         }
         AlertDialog.Builder(this)
-            .setTitle(R.string.highlight_clear_title)
-            .setMessage(getString(R.string.highlight_clear_body, count))
-            .setPositiveButton(R.string.highlight_clear_confirm) { _, _ ->
-                notes.clearHighlights(currentRecordKey)
-                if (currentHtml != null) renderHtml(keepScroll = true)
-                toast(getString(R.string.highlight_cleared))
+            .setTitle(R.string.pen_clear_title)
+            .setMessage(getString(R.string.pen_clear_body, count))
+            .setPositiveButton(R.string.pen_clear_confirm) { _, _ ->
+                if (currentType == DocType.PDF) {
+                    try {
+                        penStore.clear(currentRecordKey)
+                    } catch (_: Exception) {
+                    }
+                    reloadPdfStrokes()
+                    toast(getString(R.string.pen_cleared))
+                } else if (webView.visibility == View.VISIBLE) {
+                    try {
+                        penStore.clear(currentRecordKey)
+                    } catch (_: Exception) {
+                    }
+                    try {
+                        webView.evaluateJavascript(
+                            "window.__sbDocPenClear ? window.__sbDocPenClear() : null", null
+                        )
+                    } catch (_: Exception) {
+                    }
+                    toast(getString(R.string.pen_cleared))
+                } else {
+                    try {
+                        penStore.clear(currentRecordKey)
+                    } catch (_: Exception) {
+                    }
+                    toast(getString(R.string.pen_cleared))
+                }
             }
             .setNegativeButton(R.string.recent_delete_cancel, null)
             .show()
     }
 
-    private fun editMemo() {
-        val existing = try {
-            notes.memo(currentRecordKey)
+    private fun reloadPdfStrokes() {
+        val all = try {
+            penStore.strokes(currentRecordKey)
         } catch (_: Exception) {
-            ""
+            emptyList()
         }
-        val input = EditText(this).apply {
-            setText(existing)
-            hint = getString(R.string.memo_hint)
-            minLines = 6
-            gravity = Gravity.TOP or Gravity.START
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            setPadding(dp(4), dp(8), dp(4), dp(8))
+        for ((page, view) in pageViews) {
+            view.setStrokes(all.filter { it.page == page })
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.memo_title)
-            .setView(padded(input, top = 8))
-            .setPositiveButton(R.string.memo_save) { _, _ ->
-                notes.setMemo(currentRecordKey, input.text.toString())
-                updateMemoBadge()
-                toast(getString(R.string.memo_saved))
-            }
-            .setNegativeButton(R.string.recent_delete_cancel, null)
-        if (existing.isNotEmpty()) {
-            dialog.setNeutralButton(R.string.memo_delete) { _, _ ->
-                notes.setMemo(currentRecordKey, "")
-                updateMemoBadge()
-                toast(getString(R.string.memo_deleted))
-            }
-        }
-        dialog.show()
     }
 
-    private fun updateMemoBadge() {
-        val hasMemo = try {
-            notes.memo(currentRecordKey).isNotEmpty()
-        } catch (_: Exception) {
-            false
-        }
-        tvTitle.text = if (hasMemo) "📝 $currentDocName" else currentDocName
-    }
-
-    private fun openReadingSettings() {
-        if (currentType == DocType.PDF) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.view_settings)
-                .setMessage(R.string.view_settings_pdf_body)
-                .setPositiveButton(R.string.close, null)
-                .show()
-            return
-        }
-        if (currentHtml == null) {
-            toast(getString(R.string.view_settings_unavailable))
-            return
-        }
-        val labels = DocTheme.entries.map { it.label }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.view_settings)
-            .setSingleChoiceItems(labels, theme.ordinal) { dialog, which ->
-                theme = DocTheme.entries[which]
-                getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit()
-                    .putString(PREF_THEME, theme.name).apply()
-                dialog.dismiss()
-                renderHtml(keepScroll = true)
+    /** WebView -> Kotlin bridge for completed HTML pen strokes (runs on the JS bridge thread). */
+    private inner class PenBridge {
+        @JavascriptInterface
+        fun onStroke(color: String, width: String, points: String) {
+            val parsed = PenStroke.parsePoints(points)
+            if (parsed.isEmpty()) return
+            val w = (width.toFloatOrNull() ?: 4f).coerceIn(0.5f, 60f)
+            val safeColor = if (color.matches(Regex("#[0-9A-Fa-f]{6}"))) color else PEN_COLORS[0]
+            val stroke = PenStroke(PenStroke.HTML_PAGE, safeColor, w, parsed)
+            runOnUiThread {
+                try {
+                    penStore.add(currentRecordKey, stroke)
+                } catch (_: Exception) {
+                }
             }
-            .setPositiveButton(R.string.font_bigger) { _, _ -> changeFont(+1) }
-            .setNegativeButton(R.string.font_smaller) { _, _ -> changeFont(-1) }
-            .setNeutralButton(R.string.close, null)
-            .show()
+        }
+
+        @JavascriptInterface
+        fun onUndo() {
+            runOnUiThread {
+                try {
+                    penStore.removeLast(currentRecordKey)
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun onClear() {
+            runOnUiThread {
+                try {
+                    penStore.clear(currentRecordKey)
+                } catch (_: Exception) {
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------------
@@ -1107,13 +1367,42 @@ class DocumentActivity : AppCompatActivity() {
 
     private fun exportPdf() {
         if (currentType == DocType.PDF) {
-            toast(getString(R.string.pdf_already))
+            // v1.7: PDF에 펜 표시가 있으면 펜을 그린 사본을 PDF로 내보낸다.
+            val strokes = readStrokes()
+            val source = currentLocalFile?.takeIf { it.isFile && it.length() > 0 }
+            if (strokes.isEmpty()) {
+                toast(getString(R.string.pdf_already))
+                return
+            }
+            if (source == null) {
+                toast(getString(R.string.pdf_already))
+                return
+            }
+            showLoading(getString(R.string.pdf_converting))
+            worker.execute {
+                val out = File(
+                    LocalFileCache.exportsDir(this),
+                    LocalFileCache.sanitize(baseNameOf(currentDocName)) + ".pdf"
+                )
+                val annotated = PdfStrokeAnnotator.annotate(source, strokesByPage(strokes), out)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    loadingBox.visibility = View.GONE
+                    if (annotated == null) {
+                        toast(getString(R.string.pdf_convert_failed))
+                    } else {
+                        showPdfReadyDialog(annotated)
+                    }
+                }
+            }
             return
         }
         if (currentHtml == null || webView.visibility != View.VISIBLE) {
             toast(getString(R.string.pdf_convert_unavailable))
             return
         }
+        // 찾기 표시(노랑/주황)는 저장용 PDF에 남기지 않는다.
+        if (searchOpen) hideSearchBar(clearWeb = true)
         showLoading(getString(R.string.pdf_converting))
         val fileName = LocalFileCache.sanitize(baseNameOf(currentDocName)) + ".pdf"
         val out = File(LocalFileCache.exportsDir(this), fileName)
@@ -1132,6 +1421,23 @@ class DocumentActivity : AppCompatActivity() {
                 showPdfReadyDialog(file)
             }
         }
+    }
+
+    private fun readStrokes(): List<PenStroke> = try {
+        penStore.strokes(currentRecordKey)
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** Groups PDF strokes (page >= 0) into a list indexed by 0-based page number. */
+    private fun strokesByPage(strokes: List<PenStroke>): List<List<PenStroke>> {
+        val maxPage = strokes.filter { it.page >= 0 }.maxOfOrNull { it.page } ?: return emptyList()
+        val out = ArrayList<MutableList<PenStroke>>(maxPage + 1)
+        for (i in 0..maxPage) out.add(ArrayList())
+        for (s in strokes) {
+            if (s.page in 0..maxPage) out[s.page].add(s)
+        }
+        return out
     }
 
     private fun showPdfReadyDialog(file: File) {
@@ -1195,8 +1501,7 @@ class DocumentActivity : AppCompatActivity() {
         messageScroll.visibility = View.GONE
         zipScroll.visibility = View.GONE
         bottomBar.visibility = View.GONE
-        toolBar.visibility = View.GONE
-        extraBar.visibility = View.GONE
+        penBar.visibility = View.GONE
         showLoading(getString(R.string.loading_zip))
 
         val token = ++renderToken
@@ -1228,9 +1533,8 @@ class DocumentActivity : AppCompatActivity() {
         zipList.removeAllViews()
         loadingBox.visibility = View.GONE
         zipScroll.visibility = View.VISIBLE
-        toolBar.visibility = View.GONE
-        extraBar.visibility = View.GONE
         bottomBar.visibility = View.GONE
+        penBar.visibility = View.GONE
         pdfZoom.visibility = View.GONE
         webView.visibility = View.GONE
         messageScroll.visibility = View.GONE
@@ -1411,6 +1715,7 @@ class DocumentActivity : AppCompatActivity() {
             toast(getString(R.string.search_unavailable))
             return
         }
+        if (penMode) setPenMode(false)
         searchBar.visibility = View.VISIBLE
         searchOpen = true
         tvSearchStatus.text = ""
@@ -1430,16 +1735,22 @@ class DocumentActivity : AppCompatActivity() {
         searchOpen = false
         searchQuery = ""
         webMatches = 0
-        pdfSearchPages = emptyList()
-        pdfSearchIndex = 0
+        pdfMatches = emptyList()
+        pdfMatchIndex = 0
         pdfSearchToken++
         tvSearchStatus.text = ""
+        clearWebSearchMarks()
+        highlightPdfPage(null)
+        refreshPdfSearchOverlays()
+        hideKeyboard()
+    }
+
+    private fun clearWebSearchMarks() {
         try {
             webView.clearMatches()
+            webView.evaluateJavascript("window.__sbDocSearchClear && window.__sbDocSearchClear()", null)
         } catch (_: Exception) {
         }
-        highlightPdfPage(null)
-        hideKeyboard()
     }
 
     private fun hideSearchBar(clearWeb: Boolean) {
@@ -1447,13 +1758,11 @@ class DocumentActivity : AppCompatActivity() {
         searchOpen = false
         searchQuery = ""
         pdfSearchToken++
-        if (clearWeb) {
-            try {
-                webView.clearMatches()
-            } catch (_: Exception) {
-            }
-        }
+        pdfMatches = emptyList()
+        pdfMatchIndex = 0
+        if (clearWeb) clearWebSearchMarks()
         highlightPdfPage(null)
+        refreshPdfSearchOverlays()
         hideKeyboard()
     }
 
@@ -1476,15 +1785,7 @@ class DocumentActivity : AppCompatActivity() {
         when (currentType) {
             DocType.PDF -> startPdfSearch(query)
             DocType.UNKNOWN, DocType.ZIP -> tvSearchStatus.text = getString(R.string.search_unavailable)
-            else -> {
-                webMatches = 0
-                tvSearchStatus.text = getString(R.string.search_searching)
-                try {
-                    webView.findAllAsync(query)
-                } catch (_: Exception) {
-                    tvSearchStatus.text = getString(R.string.search_unavailable)
-                }
-            }
+            else -> runWebSearch(query)
         }
     }
 
@@ -1503,17 +1804,78 @@ class DocumentActivity : AppCompatActivity() {
             DocType.UNKNOWN, DocType.ZIP -> tvSearchStatus.text = getString(R.string.search_unavailable)
             else -> {
                 if (webMatches > 0) {
-                    webView.findNext(forward)
+                    navigateWebSearch(if (forward) 1 else -1)
                 } else {
-                    startSearch(query) // still counting, or 0 results: (re)run find
+                    runWebSearch(query) // still counting, or 0 results: (re)run find
                 }
             }
         }
     }
 
+    // --- HTML documents (HWP·HWPX·DOCX·XLSX·TXT): in-page JS highlight ----------------------
+
+    private fun runWebSearch(query: String) {
+        webMatches = 0
+        tvSearchStatus.text = getString(R.string.search_searching)
+        try {
+            val js = "(function(){try{return window.__sbDocSearch ? window.__sbDocSearch(" +
+                jsString(query) + ") : '';}catch(e){return '';}})()"
+            webView.evaluateJavascript(js) { raw -> handleWebSearchResult(raw, query) }
+        } catch (_: Exception) {
+            tvSearchStatus.text = getString(R.string.search_unavailable)
+        }
+    }
+
+    private fun navigateWebSearch(delta: Int) {
+        try {
+            val js = "(function(){try{return window.__sbDocSearchNav ? window.__sbDocSearchNav(" +
+                delta + ") : '0:-1';}catch(e){return '0:-1';}})()"
+            webView.evaluateJavascript(js) { raw -> handleWebSearchResult(raw, searchQuery) }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun handleWebSearchResult(raw: String?, query: String) {
+        if (isDestroyed || !searchOpen || searchQuery != query) return
+        val decoded = decodeJsString(raw)
+        if (decoded.isBlank()) {
+            // The page script is not ready yet (page still loading): the onPageFinished hook
+            // re-runs the search as soon as the document is ready.
+            return
+        }
+        val parts = decoded.split(':')
+        val count = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: 0
+        val index = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: -1
+        webMatches = count
+        if (count <= 0) {
+            tvSearchStatus.text = getString(R.string.search_no_result)
+        } else {
+            val ordinal = index.coerceIn(0, count - 1) + 1
+            tvSearchStatus.text = getString(R.string.search_result_count, ordinal, count)
+        }
+    }
+
+    private fun jsString(value: String): String {
+        val sb = StringBuilder("\"")
+        for (c in value) {
+            when (c) {
+                '\\' -> sb.append("\\\\")
+                '"' -> sb.append("\\\"")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> if (c.code < 0x20) sb.append(String.format(Locale.US, "\\u%04x", c.code)) else sb.append(c)
+            }
+        }
+        sb.append('"')
+        return sb.toString()
+    }
+
+    // --- PDF: exact word highlights from PDFBox glyph positions ---------------------------
+
     private fun startPdfSearch(query: String) {
-        val texts = pdfPageTexts
-        if (texts == null) {
+        val layouts = pdfLayouts
+        if (layouts == null) {
             tvSearchStatus.text = getString(R.string.search_pdf_scanning)
             val token = ++pdfSearchToken
             val uri = currentUri
@@ -1522,29 +1884,30 @@ class DocumentActivity : AppCompatActivity() {
                 return
             }
             worker.execute {
-                val pages = PdfTextExtractor.extractPages(applicationContext, uri)
+                val pages = PdfTextExtractor.extractLayout(applicationContext, uri)
                 runOnUiThread {
                     if (token != pdfSearchToken || isDestroyed) return@runOnUiThread
-                    pdfPageTexts = pages
-                    if (pages.isEmpty()) {
-                        tvSearchStatus.text = getString(R.string.search_pdf_no_text)
-                    } else if (searchOpen && searchQuery == query) {
-                        applyPdfSearch(query, pages)
+                    pdfLayouts = pages
+                    when {
+                        pages.isEmpty() || pages.none { it.hasText } ->
+                            tvSearchStatus.text = getString(R.string.search_pdf_no_text)
+                        searchOpen && searchQuery == query -> applyPdfSearch(query, pages)
                     }
                 }
             }
         } else {
-            applyPdfSearch(query, texts)
+            applyPdfSearch(query, layouts)
         }
     }
 
-    private fun applyPdfSearch(query: String, texts: List<String>) {
-        val pages = PdfSearch.findPages(texts, query)
-        pdfSearchPages = pages
-        pdfSearchIndex = 0
-        if (pages.isEmpty()) {
+    private fun applyPdfSearch(query: String, layouts: List<PdfPageText>) {
+        val matches = PdfTextSearch.findAll(layouts, query)
+        pdfMatches = matches
+        pdfMatchIndex = 0
+        if (matches.isEmpty()) {
             highlightPdfPage(null)
-            tvSearchStatus.text = if (texts.all { it.isBlank() }) {
+            refreshPdfSearchOverlays()
+            tvSearchStatus.text = if (layouts.none { it.hasText }) {
                 getString(R.string.search_pdf_no_text)
             } else {
                 getString(R.string.search_no_result)
@@ -1552,35 +1915,52 @@ class DocumentActivity : AppCompatActivity() {
             return
         }
         showPdfSearchStatus()
-        jumpToPdfPage(pages[0])
+        jumpToPdfMatch(matches[0])
     }
 
     private fun movePdfSearch(delta: Int) {
-        if (pdfSearchPages.isEmpty()) {
+        if (pdfMatches.isEmpty()) {
             val query = etSearch.text.toString().trim()
             if (query.isNotEmpty()) startPdfSearch(query)
             return
         }
-        pdfSearchIndex = (pdfSearchIndex + delta + pdfSearchPages.size) % pdfSearchPages.size
+        pdfMatchIndex = (pdfMatchIndex + delta + pdfMatches.size) % pdfMatches.size
         showPdfSearchStatus()
-        jumpToPdfPage(pdfSearchPages[pdfSearchIndex])
+        jumpToPdfMatch(pdfMatches[pdfMatchIndex])
     }
 
     private fun showPdfSearchStatus() {
-        val page = pdfSearchPages.getOrNull(pdfSearchIndex) ?: return
+        val match = pdfMatches.getOrNull(pdfMatchIndex) ?: return
         tvSearchStatus.text = getString(
             R.string.search_pdf_result,
-            pdfSearchIndex + 1,
-            pdfSearchPages.size,
-            page + 1
+            pdfMatchIndex + 1,
+            pdfMatches.size,
+            match.page + 1
         )
     }
 
-    private fun jumpToPdfPage(pageIndex: Int) {
-        val anchor = pageAnchors[pageIndex] ?: return
-        highlightPdfPage(pageIndex)
+    /** Paints every hit soft yellow and the current hit warm orange on the page views. */
+    private fun refreshPdfSearchOverlays() {
+        val current = pdfMatches.getOrNull(pdfMatchIndex)
+        for ((page, view) in pageViews) {
+            val all = ArrayList<PdfRect>()
+            for (m in pdfMatches) {
+                if (m.page == page) all.addAll(m.rects)
+            }
+            val cur = if (current != null && current.page == page) current.rects else emptyList()
+            view.setSearchRects(all, cur)
+        }
+    }
+
+    private fun jumpToPdfMatch(match: PdfMatch) {
+        highlightPdfPage(match.page)
+        refreshPdfSearchOverlays()
+        val view = pageViews[match.page] ?: return
+        val rect = match.rects.firstOrNull() ?: return
         try {
-            pdfZoom.scrollToContentY(anchor.top.toFloat())
+            val targetY = view.top + rect.centerY * view.height
+            val viewportContentH = if (pdfZoom.scale > 0f) pdfZoom.height / pdfZoom.scale else pdfZoom.height.toFloat()
+            pdfZoom.scrollToContentY(targetY - viewportContentH * 0.32f)
         } catch (_: Exception) {
         }
     }
@@ -1613,6 +1993,25 @@ class DocumentActivity : AppCompatActivity() {
             toast(getString(R.string.share_unavailable))
             return
         }
+        // v1.7: PDF에 펜 표시가 있으면 펜을 그린 사본을 만들어 공유한다.
+        if (currentType == DocType.PDF) {
+            val strokes = readStrokes()
+            if (strokes.isNotEmpty()) {
+                worker.execute {
+                    val out = File(File(cacheDir, "annotated").apply { mkdirs() }, "share_" + System.nanoTime() + ".pdf")
+                    val annotated = PdfStrokeAnnotator.annotate(local, strokesByPage(strokes), out)
+                    runOnUiThread {
+                        if (isDestroyed) return@runOnUiThread
+                        if (annotated != null) shareFile(annotated) else shareOriginalCopy(local)
+                    }
+                }
+                return
+            }
+        }
+        shareOriginalCopy(local)
+    }
+
+    private fun shareOriginalCopy(local: File) {
         try {
             // Give the receiver a tidy copy with the original file name.
             val shareDir = File(filesDir, "share_out")
@@ -1622,9 +2021,18 @@ class DocumentActivity : AppCompatActivity() {
             local.inputStream().use { input ->
                 outFile.outputStream().use { out -> input.copyTo(out, 64 * 1024) }
             }
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
+            shareFile(outFile)
+        } catch (_: Exception) {
+            toast(getString(R.string.share_failed))
+        }
+    }
+
+    private fun shareFile(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val mime = if (currentType == DocType.PDF) "application/pdf" else FileTypeDetector.mimeOf(currentType)
             val send = Intent(Intent.ACTION_SEND).apply {
-                type = FileTypeDetector.mimeOf(currentType)
+                type = mime
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(Intent.EXTRA_SUBJECT, currentDocName)
                 putExtra(Intent.EXTRA_TITLE, currentDocName)
@@ -1666,6 +2074,22 @@ class DocumentActivity : AppCompatActivity() {
             toast(getString(R.string.print_failed))
             return
         }
+        // v1.7: 펜 표시가 있으면 인쇄에도 펜을 그린 사본을 쓴다.
+        val strokes = readStrokes()
+        if (strokes.isNotEmpty()) {
+            worker.execute {
+                val out = File(File(cacheDir, "annotated").apply { mkdirs() }, "print_" + System.nanoTime() + ".pdf")
+                val annotated = PdfStrokeAnnotator.annotate(file, strokesByPage(strokes), out)
+                runOnUiThread {
+                    if (!isDestroyed) printPdfFile(annotated ?: file)
+                }
+            }
+            return
+        }
+        printPdfFile(file)
+    }
+
+    private fun printPdfFile(file: File) {
         try {
             val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
             val jobName = currentDocName
@@ -1726,8 +2150,8 @@ class DocumentActivity : AppCompatActivity() {
         zipScroll.visibility = View.GONE
         loadingBox.visibility = View.GONE
         bottomBar.visibility = View.GONE
-        toolBar.visibility = View.GONE
-        extraBar.visibility = View.GONE
+        penBar.visibility = View.GONE
+        selectionBar.visibility = View.GONE
         clearSearchState()
         tvMessage.text = text
         messageScroll.visibility = View.VISIBLE
@@ -1777,6 +2201,12 @@ class DocumentActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
         pageAnchors.clear()
+        pageViews.clear()
+        selectedPageView = null
+        try {
+            selectionBar.visibility = View.GONE
+        } catch (_: Exception) {
+        }
         highlightedPdfPage = null
         for (b in pageBitmaps) {
             try { b.recycle() } catch (_: Exception) {}
@@ -1800,7 +2230,8 @@ class DocumentActivity : AppCompatActivity() {
     private data class RenderedPage(
         val index: Int,
         val bitmap: Bitmap,
-        val links: List<DocLink>
+        val links: List<DocLink>,
+        val text: PdfPageText?
     )
 
     companion object {
@@ -1809,13 +2240,13 @@ class DocumentActivity : AppCompatActivity() {
         const val EXTRA_RECORD_KEY = "extra_record_key"
         private const val PDF_RENDER_OVERSAMPLE = 1.6f
         private val FONT_ZOOM_LEVELS = intArrayOf(100, 130, 160, 190, 220, 250)
-        private const val MAX_HIGHLIGHT_CHARS = 160
         private const val PREF_THEME = "doc_theme"
         private const val PREF_FONT = "doc_font_index"
-        private const val SELECTION_HOOK_JS =
-            "(function(){try{if(window.__sbHooked)return;window.__sbHooked=true;" +
-                "document.addEventListener('selectionchange',function(){" +
-                "try{var s=String(window.getSelection()||'');if(s&&s.trim()){window.__sbSel=s;}}catch(e){}});" +
-                "}catch(e){}})()"
+
+        // v1.7: 펜 색·굵기 (PDF는 페이지 너비 대비 비율, HTML은 CSS px)
+        private val PEN_COLORS = arrayOf("#1565C0", "#D32F2F", "#111111")
+        private val PDF_PEN_WIDTHS = floatArrayOf(0.0028f, 0.0045f, 0.0080f)
+        private val HTML_PEN_WIDTHS = floatArrayOf(2.5f, 4.0f, 6.5f)
+        private val PEN_WIDTH_LABELS = arrayOf("가늘게", "보통", "굵게")
     }
 }

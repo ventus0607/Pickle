@@ -11,4 +11,8 @@
     <cache-path
         name="inbox"
         path="inbox/" />
+    <!-- v1.7: 펜 표시를 그려 만든 PDF 사본 공유용 -->
+    <cache-path
+        name="annotated"
+        path="annotated/" />
 </paths>

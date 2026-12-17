@@ -23,7 +23,9 @@ data class RecentEntry(
     val openedAt: Long,
     val sizeBytes: Long,
     val localFileName: String = "",
-    val favorite: Boolean = false
+    val favorite: Boolean = false,
+    /** User-edited display title (v1.7). Empty means: show [name]. */
+    val displayName: String = ""
 )
 
 /**
@@ -106,6 +108,10 @@ class RecentDocsStore(
         // Keep the ⭐ state: same URI, or same document delivered again under a fresh URI.
         val sameByContent = entries.firstOrNull { it.uri != uri && isSameFile(it, safeName, type, size) }
         val favorite = existingByUri?.favorite ?: sameByContent?.favorite ?: false
+        // Keep the user-edited display title as well (v1.7).
+        val displayName = existingByUri?.displayName?.takeIf { it.isNotBlank() }
+            ?: sameByContent?.displayName?.takeIf { it.isNotBlank() }
+            ?: ""
 
         val entry = RecentEntry(
             uri = uri,
@@ -114,7 +120,8 @@ class RecentDocsStore(
             openedAt = openedAt,
             sizeBytes = size.coerceAtLeast(0L),
             localFileName = localFileName,
-            favorite = favorite
+            favorite = favorite,
+            displayName = displayName
         )
 
         // Drop duplicates: same URI, or the same file (name + type + size) sent again.
@@ -136,6 +143,23 @@ class RecentDocsStore(
         save(sortEntries(updated))
         return true
     }
+
+    /**
+     * Saves the user-edited display title for [uri] (v1.7). Pass an empty string to go back
+     * to the original file name. Returns true when the row exists.
+     */
+    fun setDisplayName(uri: String, displayName: String): Boolean {
+        val entries = load()
+        if (entries.none { it.uri == uri }) return false
+        val clean = displayName.trim().replace('\n', ' ').replace('\r', ' ').take(120)
+        val updated = entries.map { if (it.uri == uri) it.copy(displayName = clean) else it }
+        save(sortEntries(updated))
+        return true
+    }
+
+    /** The saved display title of [uri], or an empty string when none is set. */
+    fun displayNameFor(uri: String): String =
+        load().firstOrNull { it.uri == uri }?.displayName.orEmpty()
 
     /** Removes a row and its internal copy. Returns true when the row existed. */
     fun remove(uri: String): Boolean {
@@ -240,8 +264,9 @@ class RecentDocsStore(
                 val type = unescape(parts[2])
                 val local = unescape(parts[5])
                 val favorite = parts.getOrNull(6) == "1"
+                val displayName = parts.getOrNull(7)?.let { unescape(it) } ?: ""
                 if (uri.isEmpty()) return@forEachLine
-                out.add(RecentEntry(uri, name, type, openedAt, size, local, favorite))
+                out.add(RecentEntry(uri, name, type, openedAt, size, local, favorite, displayName))
             }
         } catch (_: Throwable) {
             // A damaged index must never crash the home screen: fall back to what was read.
@@ -260,7 +285,8 @@ class RecentDocsStore(
                     .append(e.openedAt).append('\t')
                     .append(e.sizeBytes).append('\t')
                     .append(escape(e.localFileName)).append('\t')
-                    .append(if (e.favorite) "1" else "0").append('\n')
+                    .append(if (e.favorite) "1" else "0").append('\t')
+                    .append(escape(e.displayName)).append('\n')
             }
             val tmp = File(rootDir, "$INDEX_FILE.tmp")
             tmp.writeText(sb.toString(), Charsets.UTF_8)

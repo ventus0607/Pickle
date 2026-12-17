@@ -1,43 +1,10 @@
 package com.salimgear.momdocviewer
 
-import android.content.Context
-import android.net.Uri
-import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.text.PDFTextStripper
-
 /**
- * Extracts the text of each PDF page (0-based) with PDFBox so the viewer can search inside a
- * PDF and jump to the pages that contain the query. Failures are swallowed: the viewer still
- * works, search simply reports that there is no searchable text.
+ * Pure search helper over per-page texts (unit tested).
+ * The viewer's new PDF search works on [PdfPageText] glyph positions in [PdfTextSearch];
+ * this helper is kept for page-level text searches and compatibility tests.
  */
-object PdfTextExtractor {
-
-    fun extractPages(context: Context, uri: Uri): List<String> {
-        val pages = ArrayList<String>()
-        try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                PDDocument.load(input).use { doc ->
-                    val count = doc.numberOfPages
-                    val stripper = PDFTextStripper()
-                    for (i in 0 until count) {
-                        val text = try {
-                            stripper.startPage = i + 1
-                            stripper.endPage = i + 1
-                            stripper.getText(doc)
-                        } catch (_: Exception) {
-                            ""
-                        }
-                        pages.add(text ?: "")
-                    }
-                }
-            }
-        } catch (_: Throwable) {
-        }
-        return pages
-    }
-}
-
-/** Pure search helper over per-page texts (unit tested). */
 object PdfSearch {
 
     private val WHITESPACE = Regex("\\s+")

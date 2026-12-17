@@ -30,6 +30,19 @@ class ZoomablePdfLayout @JvmOverloads constructor(
     var scale = 1f
         private set
 
+    /**
+     * v1.7 펜 모드: one-finger drags belong to the page's pen canvas, not to panning. Pinch zoom
+     * (two fingers) still works and interrupts a stroke. Text selection handles are unaffected.
+     */
+    var penMode = false
+        set(value) {
+            field = value
+            if (value) {
+                mode = MODE_NONE
+                prevDist = 0f
+            }
+        }
+
     private var tx = 0f
     private var ty = 0f
 
@@ -181,7 +194,7 @@ class ZoomablePdfLayout @JvmOverloads constructor(
                     if (mode != MODE_SCALE) startScale(ev)
                     return true
                 }
-                if (mode == MODE_NONE) {
+                if (mode == MODE_NONE && !penMode) {
                     val dx = ev.x - lastX
                     val dy = ev.y - lastY
                     if (hypot(dx.toDouble(), dy.toDouble()) > touchSlop && canContentMove()) {
@@ -222,6 +235,7 @@ class ZoomablePdfLayout @JvmOverloads constructor(
                     lastX = ev.x
                     lastY = ev.y
                 } else {
+                    if (penMode) return true
                     if (mode == MODE_NONE) {
                         mode = MODE_DRAG
                         lastX = ev.x

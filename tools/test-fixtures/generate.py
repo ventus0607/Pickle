@@ -18,6 +18,9 @@ Writes into app/src/test/resources/:
                       (Windows Explorer style), one stored and one deflated entry
   encrypted.pdf       Password protected PDF (user password 1234)
   plain.pdf           Unprotected PDF
+  sample-korean.pdf   Two-page Korean PDF with "담양군 담양읍 무정로 251-38" (v1.7 PDF
+                      search highlight / text selection layer); embedded font is subset
+                      with fontTools so the file stays small and PDFBox maps every glyph
 """
 
 import datetime
@@ -230,6 +233,70 @@ def sample_shared_strings_xlsx(path):
     wb.close()
 
 
+def sample_korean_pdf(path):
+    """v1.7: real Korean PDF with embedded (subset) Noto Sans CJK KR text.
+
+    Mirrors the document from the user's report: page 2 has the site address line
+    "현장소재지 : 담양군 담양읍 무정로 251-38".
+    """
+    font_candidates = [
+        "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJKkr-Regular.otf",
+    ]
+    source_font = next((f for f in font_candidates if os.path.exists(f)), None)
+    if source_font is None:
+        print("skip sample-korean.pdf: no Korean font found")
+        return
+
+    lines1 = [
+        "재직증명서",
+        "성명: 서남규",
+        "주소: 담양군 담양읍 무정로 251-38",
+        "위 사람은 당 사업장에 재직 중임을 증명합니다.",
+    ]
+    lines2 = [
+        "공사명: 11여단 더 좋은 병영식당 소방공사(기타-6-소방)",
+        "발주처: 육군 특수전사령부",
+        "공사기간:2026-10-14 ~ 2027-04-11",
+        "현장소재지 : 담양군 담양읍 무정로 251-38",
+    ]
+    # Embed only the glyphs used here: PyMuPDF's own subset_fonts() dropped a few
+    # Korean glyph mappings for PDFBox, so subset with fontTools first.
+    from fontTools import subset
+
+    chars = "".join(lines1 + lines2) + " ().:~-"
+    tmp_font = path + ".subset.ttf"
+    opts = subset.Options()
+    opts.layout_features = ["*"]
+    opts.name_IDs = ["*"]
+    opts.notdef_outline = True
+    opts.recalc_bounds = True
+    opts.drop_tables += ["DSIG"]
+    font = subset.load_font(source_font, opts)
+    subsetter = subset.Subsetter(options=opts)
+    subsetter.populate(text=chars)
+    subsetter.subset(font)
+    subset.save_font(font, tmp_font, opts)
+    font.close()
+    try:
+        doc = fitz.open()
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((72, 90), lines1[0], fontname="noto", fontfile=tmp_font, fontsize=22)
+        p1.insert_text((72, 140), lines1[1], fontname="noto", fontfile=tmp_font, fontsize=12)
+        p1.insert_text((72, 170), lines1[2], fontname="noto", fontfile=tmp_font, fontsize=12)
+        p1.insert_text((72, 200), lines1[3], fontname="noto", fontfile=tmp_font, fontsize=12)
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_text((72, 300), lines2[0], fontname="noto", fontfile=tmp_font, fontsize=11)
+        p2.insert_text((72, 330), lines2[1], fontname="noto", fontfile=tmp_font, fontsize=11)
+        p2.insert_text((72, 360), lines2[2], fontname="noto", fontfile=tmp_font, fontsize=11)
+        p2.insert_text((72, 390), lines2[3], fontname="noto", fontfile=tmp_font, fontsize=11)
+        doc.save(path, garbage=4, deflate=True, clean=True)
+        doc.close()
+    finally:
+        if os.path.exists(tmp_font):
+            os.remove(tmp_font)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sample_xlsx(os.path.join(OUT, "sample-sheet.xlsx"))
@@ -265,6 +332,7 @@ def main():
         os.path.join(OUT, "plain.pdf"),
         os.path.join(OUT, "encrypted.pdf"),
     )
+    sample_korean_pdf(os.path.join(OUT, "sample-korean.pdf"))
     print("fixtures written to", OUT)
 
 

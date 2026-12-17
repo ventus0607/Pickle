@@ -267,6 +267,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             entries.filter { entry ->
                 entry.name.contains(query, ignoreCase = true) ||
+                    entry.displayName.contains(query, ignoreCase = true) ||
                     entry.type.contains(query, ignoreCase = true)
             }
         }
@@ -292,7 +293,7 @@ class MainActivity : AppCompatActivity() {
             tvBadge.text = entry.type
             styleBadge(tvBadge, entry.type)
 
-            tvName.text = entry.name
+            tvName.text = entry.displayName.ifBlank { entry.name }
             val time = RecentFormat.formatTime(entry.openedAt, now)
             val size = RecentFormat.formatSize(entry.sizeBytes)
             tvMeta.text = if (size.isEmpty()) time else "$time · $size"
@@ -371,7 +372,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmRemove(entry: RecentEntry) {
         AlertDialog.Builder(this)
             .setTitle(R.string.recent_delete_title)
-            .setMessage(getString(R.string.recent_delete_message, entry.name))
+            .setMessage(getString(R.string.recent_delete_message, entry.displayName.ifBlank { entry.name }))
             .setPositiveButton(R.string.recent_delete_confirm) { _, _ ->
                 try {
                     store.remove(entry.uri)
