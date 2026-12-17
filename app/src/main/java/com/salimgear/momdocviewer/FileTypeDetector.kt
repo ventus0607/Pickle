@@ -37,7 +37,9 @@ object FileTypeDetector {
         "application/haansofthwpx"
     )
     private val HWP5_SIGNATURE = "HWP Document File".toByteArray(Charsets.US_ASCII)
-    private const val OLE_SEARCH_LIMIT = 512 * 1024
+    // The OLE "FileHeader" stream (with the signature) is a small stream that can sit in the
+    // mini-stream near the end of a large compound file, so scan the whole file (capped).
+    private const val OLE_SEARCH_LIMIT = 64 * 1024 * 1024
 
     fun detect(context: Context, uri: Uri, displayName: String? = null): DocType {
         val resolver = context.contentResolver
