@@ -5,14 +5,14 @@ PDF와 한글(HWP·HWPX) 문서를 **큰 글씨·고대비**로 보고, **손가
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.2** (versionCode 3)
+- 현재 버전: **v1.3** (versionCode 4)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.2.apk](https://github.com/ventus0607/Pickle/releases/download/v1.2/SaebitViewer-v1.2.apk)
+- 최신 APK: [SaebitViewer-v1.3.apk](https://github.com/ventus0607/Pickle/releases/download/v1.3/SaebitViewer-v1.3.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.2는 v1.0·v1.1과 **같은 서명 키**로 빌드되어, 기존에 설치된 폰에 덮어쓰기 업데이트할 수 있습니다.
+- v1.3은 v1.0·v1.1·v1.2와 **같은 서명 키**로 빌드되어, 기존에 설치된 폰에 덮어쓰기 업데이트할 수 있습니다.
 
 > 폰에서 위 링크를 열어 내려받은 뒤 파일을 누르면 설치됩니다. 설치 버튼이 반응하지 않으면 삼성 **자동 차단(Auto Blocker)** 이 켜져 있는지 확인하고, 설정 > 보안 및 개인정보 보호에서 잠시 꺼 주세요.
 
@@ -30,7 +30,8 @@ PDF와 한글(HWP·HWPX) 문서를 **큰 글씨·고대비**로 보고, **손가
 | 링크 (HWP/HWPX) | 상단 별도 링크 박스 없이 **문서 원문 위치 그대로** 파란색 밑줄 링크(`www.…`는 `https://`로 연결). 누르면 기본 브라우저로 열림 |
 | A4 맞춤 화면 | 처음 열면 A4 가로 전체가 화면 폭에 딱 맞게 축소되어 한눈에 보임(약 42~47%). 두 손가락 핀치 확대/축소, 더블탭, ‘더 크게/작게’ 버튼 모두 동작 |
 | 미지원 안내 | 열기 암호가 걸린 `.hwp`, 한글 2.0~3.0 아주 오래된 `.hwp`는 이유를 큰 글씨로 안내 |
-| 큰 글씨 UI | 버튼 높이 64~96dp, 글씨 17~38sp, 흰 배경 + 진한 남색/검정 고대비 |
+| 큰 글씨 UI | 버튼 높이 64~96dp, 글씨 17~34sp, 흰 배경 + 진한 남색/검정 고대비 |
+| 브랜드 | 새빛컨설팅 로고로 런처 아이콘(적응형·원형·구형 모두)과 첫 화면 왼쪽 위 로고, 제목 ‘새빛컨설팅 문서 뷰어’ |
 
 ## 폴더 구조
 
@@ -95,7 +96,7 @@ MOMDOC_EXTERNAL_HWP=/path/to/real.hwp ./gradlew testDebugUnitTest --rerun-tasks
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v1.2.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v1.3.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - v1.0/v1.1이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
 3. 홈 화면의 **새빛 뷰어** 아이콘을 누르면 큰 버튼들이 보입니다.

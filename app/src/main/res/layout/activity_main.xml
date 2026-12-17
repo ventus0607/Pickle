@@ -15,18 +15,29 @@
         android:paddingRight="20dp"
         android:paddingBottom="28dp">
 
+        <ImageView
+            android:id="@+id/imgLogo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="start"
+            android:contentDescription="@string/logo_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_saebit_logo" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="2dp"
             android:text="@string/home_title"
             android:textColor="@color/ink"
-            android:textSize="38sp"
+            android:textSize="34sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="10dp"
             android:lineSpacingExtra="4dp"
             android:text="@string/home_subtitle"
             android:textColor="@color/ink_muted"

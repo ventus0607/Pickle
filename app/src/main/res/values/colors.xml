@@ -13,4 +13,6 @@
     <color name="warn_ink">#4A3200</color>
     <color name="border">#C8CDD5</color>
     <color name="white">#FFFFFF</color>
+    <!-- 새빛컨설팅 로고 아이콘 배경(적응형 아이콘) -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
