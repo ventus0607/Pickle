@@ -53,33 +53,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // v1.7.2: 사진 여러 장 — Android 사진 선택기(체크박스 다중 선택으로 바로 열림)
-    private val photoPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)
-    ) { uris ->
-        onPhotosPicked(uris.orEmpty().filterNotNull())
-    }
-
-    // 사진 선택기를 지원하지 않는 기기: 갤러리 다중 선택(ACTION_GET_CONTENT + EXTRA_ALLOW_MULTIPLE)
-    private val legacyPhotoPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode != RESULT_OK) return@registerForActivityResult
-        val data = result.data ?: return@registerForActivityResult
-        val picked = ArrayList<Uri>()
-        val clip = data.clipData
-        if (clip != null) {
-            for (i in 0 until clip.itemCount) {
-                clip.getItemAt(i)?.uri?.let { picked.add(it) }
-            }
-        } else {
-            data.data?.let { picked.add(it) }
-        }
-        onPhotosPicked(picked)
-    }
-
-    // v1.7.2: 고른 사진의 순서·90도 회전을 정하는 미리보기 화면에서 돌아온 결과
-    private val photoOrderLauncher = registerForActivityResult(
+    // v1.8: 앱 안 사진 선택 화면(PhotoPickerActivity) → 사진 순서·회전 화면(PhotoOrderActivity)을
+    // 거쳐 최종 선택·회전 결과(EXTRA_URIS / EXTRA_TURNS)가 돌아오면 PDF를 만든다.
+    private val photoFlowLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
@@ -231,68 +207,12 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.photos_busy), Toast.LENGTH_SHORT).show()
             return
         }
-        // v1.7.2: 예전에는 문서 선택기(OpenMultipleDocuments)라 길게 눌러야 다중 선택이 됐다.
-        // 이제는 사진 선택기(PickMultipleVisualMedia)를 바로 띄워 체크박스로 여러 장을 고른다.
-        val photoPickerAvailable = try {
-            ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)
-        } catch (_: Throwable) {
-            false
-        }
-        if (photoPickerAvailable) {
-            try {
-                photoPickerLauncher.launch(
-                    androidx.activity.result.PickVisualMediaRequest(
-                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                    )
-                )
-                return
-            } catch (_: Throwable) {
-                // 아래 갤러리 다중 선택으로 대체
-            }
-        }
-        launchLegacyMultiPhotoPicker()
-    }
-
-    private fun launchLegacyMultiPhotoPicker() {
+        // v1.8: 사진마다 돋보기로 먼저 확인한 뒤 고를 수 있는 앱 안 사진 선택 화면(MediaStore 격자).
+        // 시스템 사진 선택기는 이 화면 안의 ‘기본 사진 선택기로 열기’ 버튼으로 대신할 수 있다.
         try {
-            legacyPhotoPickerLauncher.launch(
-                Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "image/*"
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                }
-            )
+            photoFlowLauncher.launch(Intent(this, PhotoPickerActivity::class.java))
         } catch (_: Exception) {
-            try {
-                legacyPhotoPickerLauncher.launch(
-                    Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "image/*"
-                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    }
-                )
-            } catch (_: Exception) {
-                Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    private fun onPhotosPicked(picked: List<Uri>) {
-        if (picked.isEmpty()) {
-            Toast.makeText(this, getString(R.string.photos_none), Toast.LENGTH_LONG).show()
-            return
-        }
-        for (uri in picked) {
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
-                // 사진 선택기 URI는 일회성 권한인 경우가 많다 — 이 프로세스 안에서는 계속 읽힌다.
-            }
-        }
-        try {
-            photoOrderLauncher.launch(PhotoOrderActivity.intent(this, picked.map { it.toString() }))
-        } catch (_: Exception) {
-            createPdfFromPhotos(picked.map { PhotoItem(it.toString()) })
+            Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
         }
     }
 

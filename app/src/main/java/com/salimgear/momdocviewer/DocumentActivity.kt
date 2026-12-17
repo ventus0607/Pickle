@@ -724,7 +724,7 @@ class DocumentActivity : AppCompatActivity() {
                 text = getString(R.string.page_label, rp.index + 1)
                 textSize = 19f
                 setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary_dark))
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                typeface = AppFonts.bold(this@DocumentActivity)
                 setPadding(dp(6), dp(10), dp(6), dp(4))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -881,7 +881,7 @@ class DocumentActivity : AppCompatActivity() {
             row.addView(TextView(this).apply {
                 text = DocLinkListUi.title(link)
                 textSize = 18f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                typeface = AppFonts.bold(this@DocumentActivity)
                 setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary))
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1726,7 +1726,7 @@ class DocumentActivity : AppCompatActivity() {
         val header = TextView(this).apply {
             text = getString(R.string.zip_header, zipName, entries.size)
             textSize = 20f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = AppFonts.bold(this@DocumentActivity)
             setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink))
             setPadding(dp(4), dp(4), dp(4), dp(10))
         }

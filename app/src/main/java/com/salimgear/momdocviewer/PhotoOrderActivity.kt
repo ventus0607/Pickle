@@ -1,21 +1,17 @@
 package com.salimgear.momdocviewer
 
-import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -48,8 +44,8 @@ class PhotoOrderActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var destroyed = false
 
-    private var previewDialog: Dialog? = null
-    private var previewBitmap: Bitmap? = null
+    // v1.8: 전체 화면 돋보기 창은 PhotoPickerActivity와 함께 쓰는 PhotoZoomDialog로 옮겼다.
+    private var zoomDialog: PhotoZoomDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -165,13 +161,14 @@ class PhotoOrderActivity : AppCompatActivity() {
             text = getString(R.string.photo_order_number, index + 1)
             setTextColor(ContextCompat.getColor(this@PhotoOrderActivity, R.color.primary))
             textSize = 20f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = AppFonts.bold(this@PhotoOrderActivity)
             setPadding(0, 0, dp(8), 0)
         }
         val tvName = TextView(this).apply {
             text = getString(R.string.photo_order_item_label, index + 1)
             setTextColor(ContextCompat.getColor(this@PhotoOrderActivity, R.color.ink_muted))
             textSize = 15f
+            typeface = AppFonts.regular(this@PhotoOrderActivity)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }
@@ -262,7 +259,7 @@ class PhotoOrderActivity : AppCompatActivity() {
             text = label
             isAllCaps = false
             textSize = 15f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = AppFonts.bold(this@PhotoOrderActivity)
             setTextColor(ContextCompat.getColor(this@PhotoOrderActivity, fg))
             backgroundTintList = android.content.res.ColorStateList.valueOf(
                 ContextCompat.getColor(this@PhotoOrderActivity, bg)
@@ -303,115 +300,25 @@ class PhotoOrderActivity : AppCompatActivity() {
     }
 
     // -----------------------------------------------------------------------------------
-    // v1.7.3 — full-screen 돋보기: the photo as chosen (rotation applied), pinch to zoom
+    // v1.8 — full-screen 돋보기 (PhotoPickerActivity와 함께 쓰는 PhotoZoomDialog)
+    //   v1.7.3의 검은 전체 화면 · 두 손가락 확대(최대 6배) · 고른 회전 그대로 · 닫기 버튼 ·
+    //   화면 꺼짐 방지(FLAG_KEEP_SCREEN_ON) 동작을 그대로 옮겼다.
     // -----------------------------------------------------------------------------------
 
     private fun showPhotoPreview(index: Int, item: PhotoItem) {
         if (destroyed) return
         dismissPreview()
-
-        val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density + 0.5f).toInt()
-
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val zoom = ZoomPhotoView(this)
-        root.addView(zoom, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-
-        val caption = TextView(this).apply {
-            text = getString(R.string.photo_preview_hint, index + 1)
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            setBackgroundColor(0x99000000.toInt())
-        }
-        root.addView(caption, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
-        ))
-
-        val progress = ProgressBar(this).apply { isIndeterminate = true }
-        root.addView(progress, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
-        ))
-
-        val btnClose = MaterialButton(this).apply {
-            text = getString(R.string.photo_preview_close)
-            isAllCaps = false
-            textSize = 18f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(this@PhotoOrderActivity, R.color.primary)
-            )
-            cornerRadius = dp(14)
-            minHeight = dp(52)
-            minWidth = dp(120)
-            setPadding(dp(20), 0, dp(20), 0)
-            setOnClickListener { dialog.dismiss() }
-        }
-        root.addView(btnClose, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        ).apply { bottomMargin = dp(24) })
-
-        dialog.setContentView(root)
-        dialog.window?.apply {
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        dialog.setOnDismissListener {
-            zoom.clearPhoto()
-            previewBitmap?.let { bmp -> if (!bmp.isRecycled) bmp.recycle() }
-            previewBitmap = null
-            if (previewDialog === dialog) previewDialog = null
-        }
-        previewDialog = dialog
+        val dialog = PhotoZoomDialog(this, item.uri, index + 1, item.normalizedTurns)
+        zoomDialog = dialog
         dialog.show()
-
-        val uri = item.uri
-        val turns = item.normalizedTurns
-        val label = index + 1
-        worker.execute {
-            val bmp = try {
-                val decoded = ImagesToPdf.loadBitmap(applicationContext, Uri.parse(uri), PREVIEW_WIDTH)
-                decoded?.let { ImagesToPdf.rotateQuarterTurns(it, turns) }
-            } catch (_: Throwable) {
-                null
-            }
-            runOnUiThread {
-                if (destroyed || !dialog.isShowing) {
-                    try {
-                        if (bmp != null && !bmp.isRecycled) bmp.recycle()
-                    } catch (_: Exception) {
-                    }
-                    return@runOnUiThread
-                }
-                progress.visibility = View.GONE
-                if (bmp != null && !bmp.isRecycled) {
-                    previewBitmap = bmp
-                    zoom.setPhoto(bmp)
-                } else {
-                    dismissPreview()
-                    Toast.makeText(
-                        this@PhotoOrderActivity,
-                        getString(R.string.photo_preview_failed),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-                // Keep the label in the caption meaningful if the row was re-ordered meanwhile.
-                caption.text = getString(R.string.photo_preview_hint, label)
-            }
-        }
     }
 
     private fun dismissPreview() {
         try {
-            previewDialog?.dismiss()
+            zoomDialog?.dismiss()
         } catch (_: Exception) {
         }
-        previewDialog = null
+        zoomDialog = null
     }
 
     private fun rotatedThumb(base: Bitmap, turns: Int): Bitmap {
@@ -434,7 +341,6 @@ class PhotoOrderActivity : AppCompatActivity() {
         private const val BUNDLE_URIS = "state_uris"
         private const val BUNDLE_TURNS = "state_turns"
         private const val THUMB_WIDTH = 480
-        private const val PREVIEW_WIDTH = 2048
 
         fun intent(context: Context, uris: List<String>): Intent =
             Intent(context, PhotoOrderActivity::class.java).apply {

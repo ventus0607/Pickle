@@ -12,8 +12,95 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:statusBarColor">@color/primary_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <!-- v1.8: Pretendard 앱 전체 기본 글꼴 (OFL-1.1) -->
+        <item name="fontFamily">@font/pretendard</item>
+        <item name="android:fontFamily">@font/pretendard</item>
         <item name="android:textCursorDrawable">@null</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+
+        <!-- v1.8: Material 기본 글자 모양(버튼·제목·본문·창 제목)에도 Pretendard 적용 -->
+        <item name="textAppearanceHeadline1">@style/TextAppearance.MomDocViewer.Headline1</item>
+        <item name="textAppearanceHeadline2">@style/TextAppearance.MomDocViewer.Headline2</item>
+        <item name="textAppearanceHeadline3">@style/TextAppearance.MomDocViewer.Headline3</item>
+        <item name="textAppearanceHeadline4">@style/TextAppearance.MomDocViewer.Headline4</item>
+        <item name="textAppearanceHeadline5">@style/TextAppearance.MomDocViewer.Headline5</item>
+        <item name="textAppearanceHeadline6">@style/TextAppearance.MomDocViewer.Headline6</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.MomDocViewer.Subtitle1</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.MomDocViewer.Subtitle2</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.MomDocViewer.Body1</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.MomDocViewer.Body2</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.MomDocViewer.Caption</item>
+        <item name="textAppearanceButton">@style/TextAppearance.MomDocViewer.Button</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.MomDocViewer.Overline</item>
+    </style>
+
+    <!--
+        v1.8: TextAppearance.MaterialComponents.* 는 android:fontFamily="sans-serif(-medium)" 를
+        직접 박아 두어 테마의 android:fontFamily 만으로는 MaterialButton·창 제목 등에 Pretendard가
+        적용되지 않는다. 글꼴 지정만 Pretendard로 바꾼 자식 스타일을 테마에서 가리킨다.
+    -->
+    <style name="TextAppearance.MomDocViewer.Headline1" parent="TextAppearance.MaterialComponents.Headline1">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Headline2" parent="TextAppearance.MaterialComponents.Headline2">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Headline3" parent="TextAppearance.MaterialComponents.Headline3">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Headline4" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Headline5" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Headline6" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Subtitle1" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Subtitle2" parent="TextAppearance.MaterialComponents.Subtitle2">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Body1" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Body2" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+    </style>
+
+    <style name="TextAppearance.MomDocViewer.Overline" parent="TextAppearance.MaterialComponents.Overline">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
     </style>
 </resources>

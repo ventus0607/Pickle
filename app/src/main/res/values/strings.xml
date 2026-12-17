@@ -251,4 +251,24 @@
     <string name="lock_toggle_on">지문 잠금: 켜짐</string>
     <string name="lock_auth_to_disable">지문 잠금을 끄려면 본인 확인을 해 주세요.</string>
     <string name="cancel">취소</string>
+
+    <!-- v1.8: 앱 안 사진 선택 화면 (MediaStore 최신순 격자 + 사진마다 돋보기) -->
+    <string name="photo_picker_title">사진 고르기</string>
+    <string name="photo_picker_hint">최신 사진부터 보여요. 사진 오른쪽 위 돋보기로 먼저 크게 확인한 뒤, 왼쪽 위 네모를 눌러 고르세요.</string>
+    <string name="photo_picker_magnify_desc">사진 %1$d 돋보기로 크게 보기</string>
+    <string name="photo_picker_permission_title">사진을 보려면 권한이 필요해요</string>
+    <string name="photo_picker_permission_body">휴대폰에 저장된 사진을 이 화면에서 보여 주려면\n사진 접근 권한을 허용해 주세요.\n\n허용하지 않아도 아래 ‘기본 사진 선택기로 열기’로\n사진을 고를 수 있어요.</string>
+    <string name="photo_picker_grant">사진 접근 권한 허용</string>
+    <string name="photo_picker_system_fallback">기본 사진 선택기로 열기</string>
+    <string name="photo_picker_empty_title">저장된 사진이 없어요</string>
+    <string name="photo_picker_empty_body">휴대폰에 사진이 없거나 이 앱에서 사진을 볼 수 없어요.\n아래 ‘기본 사진 선택기로 열기’로 사진을 골라 보세요.</string>
+    <string name="photo_picker_loading">사진을 불러오는 중이에요…</string>
+    <string name="photo_picker_strip_empty">고른 사진이 여기에 순서대로 보여요</string>
+    <string name="photo_picker_next">다음 (%1$d장) · 순서/회전</string>
+    <string name="photo_picker_next_zero">다음 (0장) · 순서/회전</string>
+    <string name="photo_picker_max_reached">사진은 한 번에 %1$d장까지 고를 수 있어요.</string>
+    <string name="photo_picker_select_desc">사진 %1$d 고르기</string>
+    <string name="photo_picker_selected_desc">사진 %1$d 선택됨</string>
+    <string name="photo_picker_remove_desc">%1$d번 사진 빼기</string>
+    <string name="photo_picker_strip_desc">선택한 %1$d번 사진</string>
 </resources>

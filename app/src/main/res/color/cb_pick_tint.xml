@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.8: 사진 선택 체크박스 색 (체크: 파랑, 빈칸: 짙은 회색) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/primary" android:state_checked="true" />
+    <item android:color="@color/ink_muted" />
+</selector>

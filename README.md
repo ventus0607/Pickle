@@ -5,14 +5,14 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.7.3** (versionCode 12)
+- 현재 버전: **v1.8** (versionCode 13)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.7.3.apk](https://github.com/ventus0607/Pickle/releases/download/v1.7.3/SaebitViewer-v1.7.3.apk)
+- 최신 APK: [SaebitViewer-v1.8.apk](https://github.com/ventus0607/Pickle/releases/download/v1.8/SaebitViewer-v1.8.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.7.3은 v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.7.2가 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
+- v1.8은 v1.7.3·v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.7.3이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -36,11 +36,13 @@
 | 문서 제목 바꾸기 (v1.7) | 상단 제목(또는 ✎)을 눌러 문서 표시 이름을 바꾸기. 바뀐 이름은 최근 목록에도 저장되고, ‘원래 이름으로’로 되돌릴 수 있음 |
 | 하단 도구줄 정리 (v1.7) | 작게·더 크게·형광펜·메모·보기 설정 버튼을 빼고, **PDF로 · 검색 · 공유 · 도장/서명 · 인쇄 · 펜 · 다른 문서** 7개를 글자만으로 반듯하게 배치 (v1.7.2에서 도장/서명 추가) |
 | PDF 변환 (v1.6) | HWP·HWPX·DOCX·XLSX·CSV·TXT 보기 화면에서 **PDF로** → A4 PDF 파일을 만들어 **공유(카톡·문자)** 하거나 **폰에 저장**(저장 위치 선택) |
-| 사진 → PDF (v1.6 → v1.7.3) | 첫 화면의 **사진 여러 장 → PDF 하나로** → 사진 선택기가 **바로 체크박스 다중 선택**으로 열림 → 고른 사진은 **순서·90° 회전 미리보기 화면**에서 위로/아래로·90° 회전·빼기로 정리 → 사진 한 장씩 A4 한 쪽(가로 사진은 가로 A4)으로 잘림·늘어남 없이 맞춰 **1개 PDF**로 생성 후 바로 열기·공유. v1.7.3부터 사진마다 **오른쪽 위 돋보기** 버튼이 있어 PDF로 만들기 전에 서류 글씨를 **전체 화면에서 두 손가락으로 확대**해 확인 |
+| 사진 → PDF (v1.6 → v1.8) | 첫 화면의 **사진 여러 장 → PDF 하나로** → **앱 안 사진 선택 화면**(MediaStore 최신순 3열 격자)에서 고르기 → **순서·90° 회전 미리보기 화면**에서 위로/아래로·90° 회전·빼기로 정리 → 사진 한 장씩 A4 한 쪽(가로 사진은 가로 A4)으로 잘림·늘어남 없이 맞춰 **1개 PDF**로 생성 후 바로 열기·공유 |
+| 앱 안 사진 선택 (v1.8) | 첫 화면의 **사진 여러 장 → PDF 하나로**가 시스템 선택기 대신 앱 안 사진 선택 화면을 엽니다. 휴대폰 사진을 **최신순**으로 보여 주고, 사진마다 **왼쪽 위 체크박스 + 선택 번호(1, 2, …)**, **오른쪽 위 흰 원형 돋보기** 버튼이 있습니다. **체크하기 전에** 돋보기를 눌러 **전체 화면**(두 손가락으로 최대 6배 확대)으로 서류 글씨를 먼저 확인할 수 있습니다. 아래에는 **고른 사진 미리보기 띠**(번호·✕로 빼기)와 큰 **`다음 (N장) · 순서/회전`** 버튼이 있고, 누르면 바로 순서·회전 화면으로 이어집니다. 처음에 사진 접근 권한(Android 13+ `READ_MEDIA_IMAGES` / Android 7~12 `READ_EXTERNAL_STORAGE`)을 요청하고, 허용하지 않으면 **`기본 사진 선택기로 열기`** 버튼으로 휴대폰 기본 선택기를 이용할 수 있습니다 |
+| 앱 글꼴 Pretendard (v1.8) | 앱 전체 기본 글꼴을 무료 상용 안전 한글 글꼴 **Pretendard**(Regular·Medium·Bold, SIL Open Font License 1.1)로 바꿔 글씨가 더 또렷하고 현대적으로 보입니다. 첫 화면·문서 화면·사진 선택·순서 화면·대화상자의 제목·본문·버튼(프로그램으로 만든 글자 포함)에 적용됩니다 |
 | 도장·서명 (v1.7.2) | **도장/서명** 버튼 → 갤러리 사진(흰 배경 자동 투명) 또는 **손가락으로 서명 그리기**로 도장·서명을 등록 → PDF 위 원하는 곳을 눌러 붙이고, 끌어서 옮기기·모서리 끌어 크기 조절·크게/작게·선택 지우기·되돌리기. 문서별로 저장되고 **PDF로·공유·인쇄에 그대로 구워짐** |
 | 지문 잠금 (v1.7.2) | 설치·업데이트 후 **첫 실행에 한 번만** "지문 잠금을 켜시겠어요?" 질문(사용 안 함 / 지문 잠금 켜기). 사용 안 함이면 잠금 화면 없이 바로 열리고, 켜면 앱을 열 때와 백그라운드에서 돌아올 때 지문/화면 잠금으로 확인. 첫 화면의 **지문 잠금: 켜짐/꺼짐** 버튼으로 언제든 바꾸기 |
 | 사진 속 링크 보기 (v1.7.3) | PDF(사진으로 만든 문서 포함) 한 쪽에 링크가 있으면 그 아래에 **작은 `사진 속 링크 보기` 버튼** 하나가 생깁니다. 누르면 그 쪽에서 찾은 링크가 **목록**으로 뜨고(1개면 1개, 여러 개면 전부), 목록의 링크를 누르면 브라우저에서 열립니다. 예전의 큰 "이 쪽의 링크를 누르면 열려요" 제목 + 링크마다 큰 버튼은 없앴습니다 |
-| 사진 돋보기 (v1.7.3) | 사진 순서·회전 화면에서 사진마다 **오른쪽 위 돋보기 버튼** → 고른 회전 그대로 **전체 화면**으로 열려 두 손가락 확대(최대 6배)·끌어서 이동·두 번 눌러 확대/원래대로. 아래 미리보기는 그대로 둠 |
+| 사진 돋보기 (v1.7.3 → v1.8) | 사진 선택 격자와 사진 순서·회전 화면에서 사진마다 **오른쪽 위 돋보기 버튼** → 고른 회전 그대로 **전체 화면**으로 열려 두 손가락 확대(최대 6배)·끌어서 이동·두 번 눌러 확대/원래대로. 아래 미리보기는 그대로 둠 |
 | 돋보기 아이콘 (v1.7.2) | 최근 문서 검색칸·문서 내 검색칸의 돋보기가 이모지(□×로 보이던 글자) 대신 **벡터 돋보기 아이콘** |
 | 최근에 본 문서 (v1.5) | 첫 화면에 최근 연 문서를 **최신순 최대 20개**. 종류 뱃지(`PDF`/`HWP`/`HWPX`/`XLSX`/`XLS`/`CSV`/`DOCX`/`TXT`/`ZIP`), 표시 이름(바꾼 이름 우선), 열어본 시각, 크기 표시. 누르면 열기, ✕ 또는 길게 누르면 목록에서 삭제 |
 | 최근 제목 검색 (v1.6) | 최근 목록 위 **파일 이름으로 찾기** 입력칸(돋보기 아이콘)에 글자를 넣으면 **실시간 필터링** |
@@ -68,6 +70,10 @@ MomDocViewer/
       │  ├─ java/com/salimgear/momdocviewer/
       │  │  ├─ App.kt                 # PDFBox 리소스 초기화
       │  │  ├─ MainActivity.kt        # 홈 화면(열기 버튼·사진→PDF·최근 목록·검색·⭐)
+      │  │  ├─ PhotoPickerActivity.kt # (v1.8) 앱 안 사진 선택(MediaStore 최신순 격자·체크박스·번호·돋보기·아래 미리보기)
+      │  │  ├─ PhotoPickerModels.kt   # (v1.8) GalleryPhoto 정렬, 권한 규칙, 선택 순서/번호 상태(단위 테스트)
+      │  │  ├─ PhotoZoomDialog.kt     # (v1.8) 전체 화면 돋보기 창(최대 6배 확대) — 사진 선택·순서 화면 공용
+      │  │  ├─ AppFonts.kt            # (v1.8) Pretendard Regular/Medium/Bold 글꼴 도우미
       │  │  ├─ DocumentActivity.kt    # 보기·검색(정확 강조)·글자 선택 복사·펜·제목 편집·공유·인쇄·PDF 변환·ZIP 목록
       │  │  ├─ FileTypeDetector.kt    # PDF/HWP/HWPX/XLSX/XLS/CSV/DOCX/TXT/ZIP 판별
       │  │  ├─ DocHtml.kt             # 공용 A4 HTML/CSS(서식·표·이미지·테마·형광펜)
@@ -97,11 +103,14 @@ MomDocViewer/
       │  │  ├─ WebDocScript.kt        # (v1.7) WebView 주입용 찾기 강조·펜 레이어 스크립트
       │  │  ├─ RecentDocsStore.kt     # 최근 문서 저장(최대 20, 중복 제거, ⭐, 내부 사본, 바꾼 제목)
       │  │  ├─ RecentFormat.kt        # 최근 목록 시각·크기 표기
+      │  │  ├─ PhotoOrderActivity.kt / PhotoOrderState.kt / ZoomPhotoView.kt / PhotoZoomMath.kt  # 사진 순서·회전·돋보기
       │  │  ├─ PdfSearch.kt / PdfLinkExtractor.kt / ZoomablePdfLayout.kt
       │  │  └─ LocalFileCache.kt      # content:// → 임시 파일(ZIP·PDFBox용)
       │  ├─ java/javax/xml/bind/DatatypeConverter.java  # Android에 없는 javax.xml.bind 최소 스텁
       │  └─ res/
-      │     ├─ layout/ activity_main.xml, activity_document.xml, item_recent.xml
+      │     ├─ layout/ activity_main.xml, activity_document.xml, item_recent.xml, activity_photo_order.xml, activity_photo_picker.xml (v1.8), item_picker_selected.xml (v1.8)
+      │     ├─ font/ pretendard_regular.ttf, pretendard_medium.ttf, pretendard_bold.ttf, pretendard.xml  # (v1.8) Pretendard OFL-1.1
+      │     ├─ assets/fonts/Pretendard-OFL.txt  # (v1.8) 글꼴 라이선스 사본(APK에 포함)
       │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7)
       │     └─ drawable/… values/…    # 배경·뱃지 드로어블, 색/문자열/테마
       └─ test/
@@ -118,6 +127,7 @@ MomDocViewer/
          │  ├─ HwpParserTest.kt / HwpxParserTest.kt / DocHtmlTest.kt
          │  ├─ PdfTextLayoutTest.kt / PenStrokeStoreTest.kt / PdfStrokeAnnotatorTest.kt  # v1.7 · v1.7.1(글자 높이)
          │  ├─ RecentDocsStoreTest.kt / RecentFormatTest.kt / PdfSearchTest.kt
+         │  ├─ PhotoSelectionStateTest.kt / PhotoPickerModelsTest.kt / PretendardFontTest.kt  # (v1.8) 선택 번호·정렬·권한·글꼴 파일 검증
          └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf, sample-scaled-hwp.pdf 포함)
 ```
 
@@ -155,7 +165,7 @@ python3 tools/test-fixtures/generate.py
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v1.7.3.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v1.8.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - 예전 버전이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
    - v1.4·v1.5·v1.6이 깔려 있어 “앱이 설치되지 않음”이 뜨면, **새빛 뷰어를 한 번 삭제한 뒤** 이 파일을 설치하세요. 그 다음부터는 삭제 없이 업데이트됩니다.
@@ -177,7 +187,11 @@ python3 tools/test-fixtures/generate.py
    - 다 그렸으면 **완료**를 누릅니다. 펜 표시는 문서별로 저장되고, PDF는 ‘PDF로·공유·인쇄’에도 함께 그려집니다.
 7. **PDF도 글자를 길게 누르면** 단어가 선택되고, 양쪽 핸들로 범위를 넓혀 상단의 **복사**를 누르면 복사됩니다. 한글·워드·엑셀·텍스트는 글자를 길게 눌러 선택·복사합니다.
 8. **두 손가락으로 벌리면** 문서가 커지고, 손가락으로 끌어서 옮길 수 있습니다.
-9. **사진 여러 장 → PDF 하나로**를 누르면 고른 사진이 번호순으로 나옵니다. 사진 오른쪽 위 **돋보기**를 누르면 그 사진이 전체 화면으로 열려 서류 글씨를 크게 확인할 수 있습니다(두 손가락으로 더 크게, **닫기**로 돌아오기).
+9. **사진 여러 장 → PDF 하나로**를 누르면 **사진 고르기** 화면이 열립니다(처음 한 번 사진 접근 권한을 허용해 주세요).
+   - 휴대폰 사진이 **최신순**으로 보입니다. 사진 **오른쪽 위 돋보기**를 누르면 체크하기 전에 그 사진이 전체 화면으로 열려 서류 글씨를 먼저 확인할 수 있습니다(두 손가락으로 최대 6배, **닫기**로 돌아오기).
+   - 고를 사진은 **왼쪽 위 네모**를 눌러 체크합니다. 고른 순서대로 **1, 2, 3…** 번호가 붙고 아래 미리보기 띠에 차례로 쌓입니다(미리보기의 ✕를 누르면 빼기).
+   - 다 고른 뒤 **`다음 (N장) · 순서/회전`**을 누르면 순서·회전 화면으로 넘어갑니다. 거기서도 사진마다 돋보기로 확인할 수 있습니다.
+   - 권한을 허용하지 않았다면 **`기본 사진 선택기로 열기`**를 눌러 휴대폰 기본 사진 선택기로 고를 수 있습니다.
 
 > 참고: 열기 암호가 걸린 `.hwp`와 한글 2.0~3.0 시절의 아주 오래된 `.hwp`, 예전 워드 `.doc`는 열 수 없고 그 이유를 화면에 안내합니다. PDF는 비밀번호를 입력하면 열립니다. 한글/워드에서 ‘다른 이름으로 저장 → HWPX/DOCX/PDF’로 저장하면 열립니다.
 
@@ -187,3 +201,4 @@ python3 tools/test-fixtures/generate.py
 - HWP 5.0 파싱: [hwplib](https://github.com/neolord0/hwplib) (Apache License 2.0, 내부에 리패키지된 Apache POI 포함)
 - XLSX/XLS/DOCX/CSV/ZIP 파싱: 이 저장소에서 직접 구현(외부 라이브러리 없음, JDK/Android 기본 XML·ZIP API 사용)
 - UI: AndroidX / Material Components (Apache License 2.0)
+- 앱 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (v1.3.9, SIL Open Font License 1.1 · 라이선스 전문 `app/src/main/assets/fonts/Pretendard-OFL.txt`)

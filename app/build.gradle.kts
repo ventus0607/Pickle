@@ -11,8 +11,8 @@ android {
         applicationId = "com.salimgear.momdocviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.7.3"
+        versionCode = 13
+        versionName = "1.8"
     }
 
     // 서명키 고정 (설치 오류 방지)
@@ -98,6 +98,8 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    // v1.8: 앱 안 사진 선택 격자
+    implementation("androidx.recyclerview:recyclerview:1.1.0")
     // PDF link annotation parsing (PDFBox-Android, Apache 2.0)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // HWP 5.0 (.hwp, OLE2 binary) reader - hwplib bundles a relocated Apache POI (Apache 2.0)
