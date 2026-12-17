@@ -56,5 +56,6 @@
 - 버전 1.6 (versionCode 7) · 패키지 `com.salimgear.momdocviewer`
 - 요구 사항: Android 7.0 (API 24) 이상 · 타깃 Android 14 (API 34)
 - 디버그 서명 APK (Play 스토어 배포용 아님) · v1.0~v1.5와 동일한 서명 키
-- 빌드 검증: `./gradlew clean assembleDebug testDebugUnitTest` 통과
+- 빌드 검증: `./gradlew clean assembleDebug testDebugUnitTest` 통과 (단위 테스트 80개, 실패 0)
+- 크기 15,852,609 바이트 · SHA-256 `4ed0d75e251a003c5885ee1edc4e282faa8d4622e4395d27ce87db076b011cb0`
 - 신규 단위 테스트: 엑셀 XLSX(공유 문자열·인라인 문자열·병합·숫자/통화/날짜/퍼센트 서식), 엑셀 XLS(OLE2 컨테이너·BIFF8 공유 문자열·RK 숫자·병합), 엑셀 숫자 서식 엔진, 표 HTML(병합·자르기), 워드(제목·서식·목록·표 병합·이미지), CSV/TSV·UTF-8/EUC-KR 판별, ZIP(CP949 파일명·stored/deflate 해제), 암호 PDF(감지·오답 거부·복호화), 사진→A4 배치, 형광펜 재적용·메모 저장
