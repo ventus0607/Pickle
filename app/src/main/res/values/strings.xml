@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">새빛 뷰어</string>
-    <string name="home_title">새빛컨설팅\n문서 뷰어</string>
+    <string name="home_title">새빛 문서 뷰어</string>
     <string name="logo_desc">새빛컨설팅 로고</string>
     <string name="home_subtitle">PDF와 한글(HWP·HWPX) 문서를\n크게 보고, 손가락으로 확대하며, 링크를 바로 누를 수 있어요</string>
     <string name="open_pdf">📄 PDF 파일 열기</string>
