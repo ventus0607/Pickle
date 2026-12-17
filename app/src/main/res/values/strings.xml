@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">어머님 문서 보기</string>
+    <string name="app_name">새빛 뷰어</string>
     <string name="home_title">문서 보기</string>
     <string name="home_subtitle">PDF와 한글(HWP·HWPX) 문서를\n크게 보고, 손가락으로 확대하며, 링크를 바로 누를 수 있어요</string>
     <string name="open_pdf">📄 PDF 파일 열기</string>
