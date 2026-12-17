@@ -21,6 +21,11 @@
     <color name="badge_hwp_ink">#0B57D0</color>
     <color name="badge_hwpx_bg">#E0F3E6</color>
     <color name="badge_hwpx_ink">#1B6E3C</color>
+    <!-- 새로 지원하는 문서 뱃지 -->
+    <color name="badge_xls_bg">#E4F3E8</color>
+    <color name="badge_xls_ink">#12633A</color>
+    <color name="badge_txt_bg">#ECEFF3</color>
+    <color name="badge_txt_ink">#3B4350</color>
     <!-- 즐겨찾기 별표 -->
     <color name="star_on">#E6A100</color>
     <color name="star_off">#8A9099</color>

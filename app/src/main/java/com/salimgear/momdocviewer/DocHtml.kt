@@ -145,15 +145,44 @@ td p, td th { word-break: break-word; overflow-wrap: anywhere; }
 td p { min-height: 0; }
 img.pic { max-width: 100%; height: auto; vertical-align: middle; }
 img.emf { display: inline-block; }
+/* 스프레드시트(엑셀·CSV) */
+.sheet-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling: touch; }
+table.sheet { border-collapse: collapse; width:auto; min-width:100%; margin:6px 0 12px 0; font-size:10pt; }
+table.sheet td, table.sheet th { border:1px solid #9AA1AA; padding:4px 6px; vertical-align:middle;
+         white-space:normal; word-break:break-word; overflow-wrap:anywhere; line-height:1.35; }
+table.sheet td.n { text-align:right; }
+table.sheet td.b { font-weight:700; }
+table.sheet td p { min-height:0; }
+.sheet-title { font-size:13pt; margin:0 0 4px 0; }
+.sheet-meta { font-size:9pt; margin:0 0 8px 0; }
+.sheet-index { font-size:9.5pt; line-height:1.7; margin:0 0 14px 0; }
+.sheet-warn { margin:12px 0 0 0; padding:8px 10px; border-radius:6px; font-size:9.5pt; }
+/* 워드 표 */
+table.docx { border-collapse: collapse; width:100%; margin:6px 0 12px 0; }
+table.docx td { border:1px solid #8C939C; padding:4px 6px; vertical-align:top; }
+/* 텍스트 문서 */
+.txt { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+       font-family: "D2Coding", "Nanum Gothic Coding", "Noto Sans Mono CJK KR", monospace;
+       font-size:10.5pt; line-height:1.65; }
+/* 형광펜 */
+mark.hl { padding:0; color:#111111; }
 """.trimIndent()
 
-    fun build(bodyHtml: String, margins: PageMargins = PageMargins.DEFAULT): String {
+    fun build(
+        bodyHtml: String,
+        margins: PageMargins = PageMargins.DEFAULT,
+        theme: DocTheme = DocTheme.NORMAL,
+        extraCss: String = ""
+    ): String {
         val sb = StringBuilder(bodyHtml.length + CSS.length + 1200)
         sb.append("<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n")
         sb.append("<meta charset=\"utf-8\">\n")
         sb.append("<meta name=\"viewport\" content=\"width=").append(VIEWPORT_WIDTH)
             .append(", minimum-scale=0.1, maximum-scale=5.0, user-scalable=yes\">\n")
-        sb.append("<style>\n").append(CSS).append("\n</style>\n</head>\n<body>\n<div class=\"doc\">\n")
+        sb.append("<style>\n").append(CSS).append('\n')
+        if (theme != DocTheme.NORMAL) sb.append(theme.overlayCss()).append('\n')
+        if (extraCss.isNotBlank()) sb.append(extraCss).append('\n')
+        sb.append("</style>\n</head>\n<body>\n<div class=\"doc\">\n")
 
         val padStyle = "padding:" + px(margins.topPx) + " " + px(margins.rightPx) + " " +
             px(margins.bottomPx) + " " + px(margins.leftPx) + ";"
@@ -167,8 +196,22 @@ img.emf { display: inline-block; }
         return sb.toString()
     }
 
-    private fun splitPageBreaks(bodyHtml: String): List<String> {
-        if (!bodyHtml.contains("class=\"pagebreak\"")) return listOf(bodyHtml)
+    /**
+     * Appends [css] to an already built page (used to repaint HWP/HWPX documents for the
+     * reading theme without rebuilding the whole document HTML).
+     */
+    fun applyOverlay(html: String, css: String): String {
+        if (css.isBlank() || html.isEmpty()) return html
+        val block = "<style id=\"overlay\">\n" + css + "\n</style>"
+        val head = html.indexOf("</head>", ignoreCase = true)
+        return if (head >= 0) {
+            html.substring(0, head) + block + "\n" + html.substring(head)
+        } else {
+            block + html
+        }
+    }
+
+    private fun splitPageBreaks(bodyHtml: String): List<String> {        if (!bodyHtml.contains("class=\"pagebreak\"")) return listOf(bodyHtml)
         val out = ArrayList<String>()
         for (part in bodyHtml.split(Regex("<hr[^>]*class=\"pagebreak\"[^>]*>", RegexOption.IGNORE_CASE))) {
             val trimmed = part.trim('\n')

@@ -4,8 +4,11 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -14,14 +17,27 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var btnOpenPdf: MaterialButton
     private lateinit var btnOpenHwpx: MaterialButton
     private lateinit var btnOpenAny: MaterialButton
+    private lateinit var btnPhotosToPdf: MaterialButton
     private lateinit var recentSection: View
     private lateinit var recentList: LinearLayout
+    private lateinit var etRecentSearch: EditText
+    private lateinit var tvRecentEmpty: TextView
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private var recentEntries: List<RecentEntry> = emptyList()
+    private var searchQuery: String = ""
+    private var creatingPdf = false
 
     private val store by lazy { RecentDocsStore(filesDir) }
 
@@ -34,6 +50,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val photoPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        val picked = uris.orEmpty().filterNotNull()
+        if (picked.isEmpty()) {
+            Toast.makeText(this, getString(R.string.photos_none), Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        createPdfFromPhotos(picked)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -41,12 +68,13 @@ class MainActivity : AppCompatActivity() {
         btnOpenPdf = findViewById(R.id.btnOpenPdf)
         btnOpenHwpx = findViewById(R.id.btnOpenHwpx)
         btnOpenAny = findViewById(R.id.btnOpenAny)
+        btnPhotosToPdf = findViewById(R.id.btnPhotosToPdf)
         recentSection = findViewById(R.id.recentSection)
         recentList = findViewById(R.id.recentList)
+        etRecentSearch = findViewById(R.id.etRecentSearch)
+        tvRecentEmpty = findViewById(R.id.tvRecentEmpty)
 
-        btnOpenPdf.setOnClickListener {
-            openPicker(arrayOf("application/pdf"))
-        }
+        btnOpenPdf.setOnClickListener { openPicker(arrayOf("application/pdf")) }
         btnOpenHwpx.setOnClickListener {
             openPicker(
                 arrayOf(
@@ -57,12 +85,28 @@ class MainActivity : AppCompatActivity() {
                     "application/hwp+zip",
                     "application/hwpx",
                     "application/x-hwpx",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "application/vnd.ms-excel",
+                    "text/csv",
+                    "text/plain",
                     "application/zip",
                     "application/octet-stream"
                 )
             )
         }
         btnOpenAny.setOnClickListener { openPicker(null) }
+        btnPhotosToPdf.setOnClickListener { launchPhotoPicker() }
+
+        etRecentSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString().orEmpty()
+                renderRecentList()
+            }
+
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         // Allow opening a document straight from a VIEW intent aimed at the launcher.
         handleShareIntent(intent)
@@ -77,6 +121,14 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshRecentList()
+    }
+
+    override fun onDestroy() {
+        try {
+            worker.shutdownNow()
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
     }
 
     private fun handleShareIntent(intent: Intent?) {
@@ -128,15 +180,80 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------------------------
-    // 최근에 본 문서 목록 (⭐ 즐겨찾기는 맨 위에 고정)
+    // 🖼️ 사진 여러 장 → PDF 1개
+    // ---------------------------------------------------------------------------------------
+
+    private fun launchPhotoPicker() {
+        if (creatingPdf) {
+            Toast.makeText(this, getString(R.string.photos_busy), Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            // 갤러리에서 여러 장을 한 번에 고르기 (ACTION_OPEN_DOCUMENT + 다중 선택)
+            photoPickerLauncher.launch(arrayOf("image/*"))
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.photos_none), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun createPdfFromPhotos(uris: List<Uri>) {
+        creatingPdf = true
+        Toast.makeText(
+            this,
+            getString(R.string.photos_working, uris.size),
+            Toast.LENGTH_LONG
+        ).show()
+        worker.execute {
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.KOREA).format(Date())
+            val out = File(LocalFileCache.exportsDir(this), "사진-$stamp.pdf")
+            val result = try {
+                ImagesToPdf.create(this, uris, out)
+            } catch (_: Throwable) {
+                ImagesToPdf.Result(null, 0, uris.size)
+            }
+            runOnUiThread {
+                creatingPdf = false
+                val file = result.file
+                if (file == null || result.pages == 0) {
+                    Toast.makeText(this, getString(R.string.photos_failed), Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                Toast.makeText(
+                    this,
+                    getString(R.string.photos_done, result.pages),
+                    Toast.LENGTH_SHORT
+                ).show()
+                val intent = Intent(this, DocumentActivity::class.java).apply {
+                    // Opened as a normal file so the viewer keeps its own copy in 최근 문서
+                    // (공유·인쇄 also need that copy, and the cache export can be cleared).
+                    data = Uri.fromFile(file)
+                    putExtra(DocumentActivity.EXTRA_NAME, file.name)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, getString(R.string.recent_open_failed), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // 최근에 본 문서 목록 (⭐ 즐겨찾기는 맨 위에 고정) + 제목 검색
     // ---------------------------------------------------------------------------------------
 
     private fun refreshRecentList() {
-        val entries = try {
+        recentEntries = try {
             store.list()
         } catch (_: Exception) {
             emptyList()
         }
+        renderRecentList()
+    }
+
+    private fun renderRecentList() {
+        val entries = recentEntries
         recentList.removeAllViews()
         if (entries.isEmpty()) {
             recentSection.visibility = View.GONE
@@ -144,9 +261,26 @@ class MainActivity : AppCompatActivity() {
         }
         recentSection.visibility = View.VISIBLE
 
+        val query = searchQuery.trim()
+        val filtered = if (query.isEmpty()) {
+            entries
+        } else {
+            entries.filter { entry ->
+                entry.name.contains(query, ignoreCase = true) ||
+                    entry.type.contains(query, ignoreCase = true)
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            tvRecentEmpty.visibility = View.VISIBLE
+            tvRecentEmpty.text = getString(R.string.recent_search_empty, query)
+            return
+        }
+        tvRecentEmpty.visibility = View.GONE
+
         val now = System.currentTimeMillis()
         val inflater = LayoutInflater.from(this)
-        entries.forEachIndexed { index, entry ->
+        filtered.forEachIndexed { index, entry ->
             if (index > 0) recentList.addView(makeDivider())
             val row = inflater.inflate(R.layout.item_recent, recentList, false)
             val tvBadge = row.findViewById<TextView>(R.id.tvBadge)
@@ -194,9 +328,17 @@ class MainActivity : AppCompatActivity() {
                 bgRes = R.color.badge_pdf_bg
                 inkRes = R.color.badge_pdf_ink
             }
-            "HWPX" -> {
+            "HWPX", "DOCX" -> {
                 bgRes = R.color.badge_hwpx_bg
                 inkRes = R.color.badge_hwpx_ink
+            }
+            "XLSX", "XLS", "CSV" -> {
+                bgRes = R.color.badge_xls_bg
+                inkRes = R.color.badge_xls_ink
+            }
+            "TXT" -> {
+                bgRes = R.color.badge_txt_bg
+                inkRes = R.color.badge_txt_ink
             }
             else -> {
                 bgRes = R.color.badge_hwp_bg

@@ -168,7 +168,14 @@ class RecentDocsStore(
         val ext = when (type.uppercase()) {
             "PDF" -> "pdf"
             "HWPX" -> "hwpx"
-            else -> "hwp"
+            "HWP" -> "hwp"
+            "XLSX" -> "xlsx"
+            "XLS" -> "xls"
+            "CSV" -> "csv"
+            "DOCX" -> "docx"
+            "TXT" -> "txt"
+            "ZIP" -> "zip"
+            else -> "bin"
         }
         return "doc_" + sha1Hex(uri).take(16) + "." + ext
     }

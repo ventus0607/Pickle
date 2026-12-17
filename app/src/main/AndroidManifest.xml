@@ -31,9 +31,9 @@
                 (KakaoTalk / Samsung Messages attachments).
 
                 Filter 1: document MIME types that Android apps commonly use for
-                PDF, HWP 5.0 and HWPX. KakaoTalk hands attachments over as content://
-                URIs and often uses Hancom's proprietary MIME type or generic
-                application/octet-stream; some file managers use file:// URIs.
+                PDF, HWP 5.0, HWPX, Excel, Word and text files. KakaoTalk hands attachments
+                over as content:// URIs and often uses Hancom's proprietary MIME type or
+                generic application/octet-stream; some file managers use file:// URIs.
                 No path constraints here, so ANY content/file URI with these MIME types matches.
             -->
             <intent-filter>
@@ -50,13 +50,18 @@
                 <data android:mimeType="application/hwp+zip" />
                 <data android:mimeType="application/hwpx" />
                 <data android:mimeType="application/x-hwpx" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="text/plain" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
             <!--
                 Filter 2: catch-all MIME (*/*) for content:// or file:// URIs whose path ends
-                in .pdf/.hwp/.hwpx, even when the sending app gives no useful MIME type.
+                in a supported extension, even when the sending app gives no useful MIME type.
                 (Path matching only works when the URI path carries the extension; when the
                 extension is hidden, Filter 1's MIME types and FileTypeDetector's magic-byte
                 sniffing handle it.)
@@ -74,6 +79,18 @@
                 <data android:pathSuffix=".HWP" />
                 <data android:pathSuffix=".hwpx" />
                 <data android:pathSuffix=".HWPX" />
+                <data android:pathSuffix=".xlsx" />
+                <data android:pathSuffix=".XLSX" />
+                <data android:pathSuffix=".xls" />
+                <data android:pathSuffix=".XLS" />
+                <data android:pathSuffix=".csv" />
+                <data android:pathSuffix=".CSV" />
+                <data android:pathSuffix=".docx" />
+                <data android:pathSuffix=".DOCX" />
+                <data android:pathSuffix=".txt" />
+                <data android:pathSuffix=".TXT" />
+                <data android:pathSuffix=".zip" />
+                <data android:pathSuffix=".ZIP" />
             </intent-filter>
 
             <!--
@@ -90,6 +107,10 @@
                 <data android:pathSuffix=".pdf" />
                 <data android:pathSuffix=".hwp" />
                 <data android:pathSuffix=".hwpx" />
+                <data android:pathSuffix=".xlsx" />
+                <data android:pathSuffix=".xls" />
+                <data android:pathSuffix=".docx" />
+                <data android:pathSuffix=".zip" />
             </intent-filter>
 
             <!-- Share / send a document into this app (KakaoTalk "공유", mail attachments) -->
@@ -104,6 +125,11 @@
                 <data android:mimeType="application/hwp+zip" />
                 <data android:mimeType="application/hwpx" />
                 <data android:mimeType="application/x-hwpx" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="text/plain" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>

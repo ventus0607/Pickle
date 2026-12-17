@@ -4,4 +4,11 @@
     <files-path
         name="share_out"
         path="share_out/" />
+    <!-- PDF로 변환한 파일·ZIP에서 꺼낸 파일을 공유/열기할 때 -->
+    <cache-path
+        name="exports"
+        path="exports/" />
+    <cache-path
+        name="inbox"
+        path="inbox/" />
 </paths>
