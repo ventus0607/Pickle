@@ -484,6 +484,14 @@ class PhotoPickerActivity : AppCompatActivity() {
         btnPickerNext.isEnabled = false
         btnPickerNext.alpha = 0.5f
         val total = uris.size
+        // 사진이 많으면 복사에 잠시 걸린다 — 버튼이 멈춘 것처럼 보이지 않게 알려 준다.
+        if (total >= PREPARE_TOAST_THRESHOLD) {
+            Toast.makeText(
+                this,
+                getString(R.string.photo_picker_preparing, total),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
         worker.execute {
             val plan = PhotoCache.copyAll(applicationContext, uris)
             runOnUiThread {
@@ -575,5 +583,6 @@ class PhotoPickerActivity : AppCompatActivity() {
         private const val THUMB_TARGET_WIDTH = 384
         private const val THUMB_CACHE_KB = 24 * 1024
         private const val STATE_SELECTED = "picker_selected_uris"
+        private const val PREPARE_TOAST_THRESHOLD = 6
     }
 }

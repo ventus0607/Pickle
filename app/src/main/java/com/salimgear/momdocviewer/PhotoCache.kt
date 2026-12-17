@@ -25,8 +25,12 @@ object PhotoCache {
 
     const val DIR_NAME = "picked-photos"
 
-    /** 캐시에 남겨 두는 최대 장수 — 넘으면 오래된 복사본부터 지운다. */
-    const val KEEP_FILES = 40
+    /**
+     * 캐시에 남겨 두는 최대 장수 — 넘으면 오래된 복사본부터 지운다.
+     * 한 번에 고를 수 있는 최대 장수(60장)보다 넉넉히 커야 한다. 그래야 이번에 복사한 사진이
+     * 정리에 걸려 지워지는 일이 없다.
+     */
+    const val KEEP_FILES = 160
 
     /** [copyAll] 결과: 다음 화면으로 넘길 URI 목록(순서 그대로)과 성공·실패 수. */
     data class Plan(val uris: List<String>, val copied: Int, val failed: Int) {
@@ -44,6 +48,8 @@ object PhotoCache {
         uris: List<String>,
         dir: File = dir(context)
     ): Plan {
+        // 정리는 **복사 전에만** 한다 — 복사한 사진을 곧바로 지워 버리지 않도록.
+        prune(dir)
         val out = ArrayList<String>(uris.size)
         var copied = 0
         var failed = 0
@@ -57,7 +63,6 @@ object PhotoCache {
                 failed++
             }
         }
-        prune(dir)
         return Plan(out, copied, failed)
     }
 

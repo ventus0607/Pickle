@@ -101,4 +101,11 @@ class PhotoCacheTest {
         assertTrue(!plan.allCopied)
         assertTrue(PhotoCache.Plan(listOf(cached), 1, 0).allCopied)
     }
+
+    @Test
+    fun cacheKeepsMoreFilesThanOneSelectionCanHold() {
+        // 정리 한도가 한 번에 고를 수 있는 장수(60장)보다 작으면, 방금 복사한 사진이 정리에
+        // 걸려 지워져 순서·회전 화면이 빈 칸이 될 수 있다. 그런 일이 없도록 넉넉해야 한다.
+        assertTrue(PhotoCache.KEEP_FILES >= 60)
+    }
 }
