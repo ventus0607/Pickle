@@ -11,12 +11,33 @@ android {
         applicationId = "com.salimgear.momdocviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.6.1"
+    }
+
+    // 서명키 고정 (설치 오류 방지)
+    // 예전 빌드는 실행 환경의 HOME이 달라지면서 debug.keystore가 새로 생겨 서명이 바뀌었고,
+    // 그 결과 폰에 이미 설치된 앱 위로 덮어쓰기 설치가 거부되었다(INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+    // 앞으로는 저장소에 커밋하지 않는 keystore/saebit-viewer.jks(폰에 설치된 v1.0~v1.3과 같은 키)로만 서명한다.
+    // 키스토어 파일이 없는 곳(GitHub Actions 등)에서는 기본 debug 서명으로 빌드된다.
+    signingConfigs {
+        val fixedKeystore = rootProject.file("keystore/saebit-viewer.jks")
+        if (fixedKeystore.exists()) {
+            create("fixed") {
+                storeFile = fixedKeystore
+                storePassword = System.getenv("SAEBIT_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("SAEBIT_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("SAEBIT_KEY_PASSWORD") ?: "android"
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
+        }
         release {
+            signingConfig = signingConfigs.findByName("fixed")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

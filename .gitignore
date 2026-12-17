@@ -9,3 +9,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# 릴리스 서명키 (절대 공개 저장소에 올리지 않는다)
+/keystore/
+*.jks
+*.keystore

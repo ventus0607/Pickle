@@ -5,14 +5,16 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.6** (versionCode 7)
+- 현재 버전: **v1.6.1** (versionCode 8)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.6.apk](https://github.com/ventus0607/Pickle/releases/download/v1.6/SaebitViewer-v1.6.apk)
+- 최신 APK: [SaebitViewer-v1.6.1.apk](https://github.com/ventus0607/Pickle/releases/download/v1.6.1/SaebitViewer-v1.6.1.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.6은 v1.0~v1.5와 **같은 서명 키**로 빌드되어, 기존에 설치된 폰에 덮어쓰기 업데이트할 수 있습니다.
+- v1.6.1은 폰에 설치된 v1.0~v1.3과 **같은 서명 키**(고정 키)로 빌드되어, 기존 앱을 지우지 않고 덮어쓰기 업데이트됩니다.
+  (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
+- 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
 > 폰에서 위 링크를 열어 내려받은 뒤 파일을 누르면 설치됩니다. 설치 버튼이 반응하지 않으면 삼성 **자동 차단(Auto Blocker)** 이 켜져 있는지 확인하고, 설정 > 보안 및 개인정보 보호에서 잠시 꺼 주세요.
 
@@ -131,11 +133,19 @@ export ANDROID_HOME=/path/to/android-sdk
 python3 tools/test-fixtures/generate.py
 ```
 
+### 4) 서명 키 (중요 — 절대 바꾸지 말 것)
+
+- 이 앱은 `keystore/saebit-viewer.jks`(별칭 `androiddebugkey`)로 서명합니다. `app/build.gradle.kts`의 `signingConfigs.fixed`가 이 키를 쓰도록 고정되어 있습니다.
+- 키스토어는 `.gitignore`에 등록되어 있어 **공개 저장소에 올라가지 않습니다**. 이 저장소를 새 환경에서 빌드할 때는 이 파일을 그 자리에 두어야 기존 앱 위에 덮어쓰기 설치되는 APK가 나옵니다.
+- 비밀번호는 기본 `android`이며, 필요하면 환경변수 `SAEBIT_KEYSTORE_PASSWORD` / `SAEBIT_KEY_ALIAS` / `SAEBIT_KEY_PASSWORD`로 바꿀 수 있습니다.
+- 키가 바뀌면 폰에 설치된 앱을 지우기 전에는 업데이트가 되지 않습니다(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). `keystore/archive/saebit-viewer-alt-30e8ac.jks`는 v1.4~v1.6을 서명했던 키의 기록용 사본입니다.
+
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v1.6.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v1.6.1.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - 예전 버전이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
+   - v1.4·v1.5·v1.6이 깔려 있어 “앱이 설치되지 않음”이 뜨면, **새빛 뷰어를 한 번 삭제한 뒤** 이 파일을 설치하세요. 그 다음부터는 삭제 없이 업데이트됩니다.
 3. 홈 화면의 **새빛 뷰어** 아이콘을 누르면 큰 버튼들이 보입니다.
    - 📄 **PDF 파일 열기**
    - 📝 **한글(HWP·HWPX) 파일 열기**
