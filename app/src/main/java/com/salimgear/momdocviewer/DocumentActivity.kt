@@ -1121,7 +1121,13 @@ class DocumentActivity : AppCompatActivity() {
             if (isDestroyed) return@export
             loadingBox.visibility = View.GONE
             if (file == null) {
-                toast(getString(R.string.pdf_convert_failed))
+                // 안전망: 화면 캡처로 만들지 못하면 시스템 인쇄 화면의 ‘PDF로 저장’을 안내한다.
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.pdf_convert)
+                    .setMessage(R.string.pdf_convert_failed)
+                    .setPositiveButton(R.string.pdf_convert_print) { _, _ -> printWebDocument() }
+                    .setNegativeButton(R.string.close, null)
+                    .show()
             } else {
                 showPdfReadyDialog(file)
             }

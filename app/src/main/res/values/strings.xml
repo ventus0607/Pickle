@@ -130,7 +130,8 @@
     <string name="pdf_already">이미 PDF 문서예요. ‘공유’를 눌러 그대로 보내면 돼요.</string>
     <string name="pdf_convert_unavailable">PDF로 바꿀 문서가 열려 있지 않아요.</string>
     <string name="pdf_converting">PDF 파일을 만드는 중이에요…\n잠시만 기다려 주세요</string>
-    <string name="pdf_convert_failed">PDF로 바꾸지 못했어요. 다시 시도해 주세요.</string>
+    <string name="pdf_convert_failed">PDF 파일을 만들지 못했어요.\n\n인쇄 화면에서 ‘PDF로 저장’을 선택해도 PDF로 만들 수 있어요.</string>
+    <string name="pdf_convert_print">인쇄 화면에서 PDF로 저장</string>
     <string name="pdf_ready_title">📄 PDF 파일을 만들었어요</string>
     <string name="pdf_ready_body">%1$s (%2$s)\n\n카카오톡·문자로 바로 보내거나, 폰에 저장할 수 있어요.</string>
     <string name="pdf_share">공유</string>
