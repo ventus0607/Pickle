@@ -784,21 +784,10 @@ class DocumentActivity : AppCompatActivity() {
             pdfPages.addView(pageView)
 
             if (rp.links.isNotEmpty()) {
-                val linkTitle = TextView(this).apply {
-                    text = getString(R.string.page_links_title)
-                    textSize = 19f
-                    setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary_dark))
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setPadding(dp(4), dp(14), dp(4), dp(2))
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                }
-                pdfPages.addView(linkTitle)
-                for (link in rp.links) {
-                    pdfPages.addView(makeLinkButton(link))
-                }
+                // v1.7.3: one compact '사진 속 링크 보기' button instead of the full-width
+                // "이 쪽의 링크를 누르면 열려요" heading plus a big button per link. Tapping it
+                // lists this page's links (one or many) and a tap on a row opens that address.
+                pdfPages.addView(makePhotoLinksButton(rp.links))
             }
 
             val divider = View(this).apply {
@@ -821,28 +810,105 @@ class DocumentActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeLinkButton(link: DocLink): MaterialButton {
+    /** v1.7.3 — small pill that opens the list of links found on this page/photo. */
+    private fun makePhotoLinksButton(links: List<DocLink>): MaterialButton {
         val button = MaterialButton(this)
-        button.text = "🔗 " + (link.label.ifBlank { link.url })
-        button.textSize = 20f
+        button.text = getString(R.string.photo_links_button)
+        button.textSize = 15f
         button.isAllCaps = false
-        button.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        button.setTextColor(Color.WHITE)
+        button.gravity = Gravity.CENTER
+        button.setTextColor(ContextCompat.getColor(this, R.color.primary))
         button.backgroundTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(this, R.color.primary)
+            ContextCompat.getColor(this, R.color.primary_light)
         )
-        button.cornerRadius = dp(14)
-        button.minHeight = dp(64)
-        button.setPadding(dp(16), dp(12), dp(16), dp(12))
-        button.setOnClickListener { openLink(link.url) }
-        val params = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
+        button.cornerRadius = dp(20)
+        button.minHeight = dp(44)
+        button.minWidth = 0
+        button.insetTop = 0
+        button.insetBottom = 0
+        button.setPadding(dp(8), dp(6), dp(14), dp(6))
+        button.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+        button.iconPadding = dp(4)
+        button.iconSize = dp(16)
+        button.iconTint = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary))
+        button.setIconResource(R.drawable.ic_link)
+        button.setOnClickListener { showPhotoLinks(links) }
+        button.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(8)
-        }
-        button.layoutParams = params
+        ).apply { topMargin = dp(10) }
         return button
+    }
+
+    /** v1.7.3 — clean list of this page's links; a tap opens that address in the browser. */
+    private fun showPhotoLinks(links: List<DocLink>) {
+        val items = DocLinkListUi.unique(links)
+        if (items.isEmpty()) {
+            Toast.makeText(this, getString(R.string.link_open_error), Toast.LENGTH_LONG).show()
+            return
+        }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val hint = TextView(this).apply {
+            text = getString(R.string.photo_links_dialog_hint)
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink_muted))
+            setPadding(dp(20), dp(4), dp(20), dp(8))
+        }
+        list.addView(hint)
+
+        var dialog: AlertDialog? = null
+        for ((index, link) in items.withIndex()) {
+            if (index > 0) list.addView(View(this).apply {
+                setBackgroundColor(ContextCompat.getColor(this@DocumentActivity, R.color.border_light))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                leftMargin = dp(20)
+                rightMargin = dp(20)
+            })
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(12), dp(20), dp(12))
+                isClickable = true
+                isFocusable = true
+                val attrs = intArrayOf(android.R.attr.selectableItemBackground)
+                val typed = obtainStyledAttributes(attrs)
+                background = typed.getDrawable(0)
+                typed.recycle()
+                setOnClickListener {
+                    dialog?.dismiss()
+                    openLink(link.url)
+                }
+            }
+            row.addView(TextView(this).apply {
+                text = DocLinkListUi.title(link)
+                textSize = 18f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary))
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            DocLinkListUi.subtitle(link)?.let { url ->
+                row.addView(TextView(this).apply {
+                    text = url
+                    textSize = 14f
+                    setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink_muted))
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                    setPadding(0, dp(2), 0, 0)
+                })
+            }
+            list.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
+        val scroll = ScrollView(this).apply { addView(list) }
+        dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.photo_links_dialog_title, items.size))
+            .setView(scroll)
+            .setNegativeButton(getString(R.string.close), null)
+            .create()
+        dialog.show()
     }
 
     // ---------------------------------------------------------------------------------------

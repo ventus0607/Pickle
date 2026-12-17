@@ -1,18 +1,25 @@
 package com.salimgear.momdocviewer
 
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatImageButton
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import java.util.concurrent.Executors
@@ -23,6 +30,10 @@ import java.util.concurrent.Executors
  * Shows the picked photos as a numbered list where each photo can be moved up/down, turned
  * 90° clockwise, or removed before the A4 PDF is written. Returns the final order and turns
  * to MainActivity, which runs [ImagesToPdf].
+ *
+ * v1.7.3 — every photo also carries a 돋보기 button in its top-right corner that opens the photo
+ * full screen ([ZoomPhotoView]) with the chosen rotation, so the document text can be checked
+ * before the PDF is made. The thumbnail row itself is unchanged.
  */
 class PhotoOrderActivity : AppCompatActivity() {
 
@@ -36,6 +47,9 @@ class PhotoOrderActivity : AppCompatActivity() {
     private val decoding = HashSet<String>()
     private val worker = Executors.newSingleThreadExecutor()
     private var destroyed = false
+
+    private var previewDialog: Dialog? = null
+    private var previewBitmap: Bitmap? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +88,7 @@ class PhotoOrderActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         destroyed = true
+        dismissPreview()
         try {
             worker.shutdownNow()
         } catch (_: Exception) {
@@ -169,7 +184,30 @@ class PhotoOrderActivity : AppCompatActivity() {
             setBackgroundColor(ContextCompat.getColor(this@PhotoOrderActivity, R.color.surface))
             contentDescription = getString(R.string.photo_order_item_label, index + 1)
         }
-        card.addView(image, LinearLayout.LayoutParams(
+
+        // v1.7.3: thumbnail stays as it was, with a crisp 돋보기 button on its top-right corner.
+        val photoBox = FrameLayout(this)
+        photoBox.addView(image, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        val btnMagnify = AppCompatImageButton(this).apply {
+            setImageResource(R.drawable.ic_magnify)
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this@PhotoOrderActivity, R.color.primary)
+            )
+            background = ContextCompat.getDrawable(this@PhotoOrderActivity, R.drawable.bg_magnify_button)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            contentDescription = getString(R.string.photo_order_magnify_desc, index + 1)
+            setOnClickListener { showPhotoPreview(index, item) }
+        }
+        photoBox.addView(
+            btnMagnify,
+            FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(6)
+                rightMargin = dp(6)
+            }
+        )
+        card.addView(photoBox, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(180)
         ).apply { topMargin = dp(8) })
 
@@ -264,6 +302,118 @@ class PhotoOrderActivity : AppCompatActivity() {
         }
     }
 
+    // -----------------------------------------------------------------------------------
+    // v1.7.3 — full-screen 돋보기: the photo as chosen (rotation applied), pinch to zoom
+    // -----------------------------------------------------------------------------------
+
+    private fun showPhotoPreview(index: Int, item: PhotoItem) {
+        if (destroyed) return
+        dismissPreview()
+
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density + 0.5f).toInt()
+
+        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val zoom = ZoomPhotoView(this)
+        root.addView(zoom, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+
+        val caption = TextView(this).apply {
+            text = getString(R.string.photo_preview_hint, index + 1)
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setBackgroundColor(0x99000000.toInt())
+        }
+        root.addView(caption, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
+        ))
+
+        val progress = ProgressBar(this).apply { isIndeterminate = true }
+        root.addView(progress, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ))
+
+        val btnClose = MaterialButton(this).apply {
+            text = getString(R.string.photo_preview_close)
+            isAllCaps = false
+            textSize = 18f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this@PhotoOrderActivity, R.color.primary)
+            )
+            cornerRadius = dp(14)
+            minHeight = dp(52)
+            minWidth = dp(120)
+            setPadding(dp(20), 0, dp(20), 0)
+            setOnClickListener { dialog.dismiss() }
+        }
+        root.addView(btnClose, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply { bottomMargin = dp(24) })
+
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        dialog.setOnDismissListener {
+            zoom.clearPhoto()
+            previewBitmap?.let { bmp -> if (!bmp.isRecycled) bmp.recycle() }
+            previewBitmap = null
+            if (previewDialog === dialog) previewDialog = null
+        }
+        previewDialog = dialog
+        dialog.show()
+
+        val uri = item.uri
+        val turns = item.normalizedTurns
+        val label = index + 1
+        worker.execute {
+            val bmp = try {
+                val decoded = ImagesToPdf.loadBitmap(applicationContext, Uri.parse(uri), PREVIEW_WIDTH)
+                decoded?.let { ImagesToPdf.rotateQuarterTurns(it, turns) }
+            } catch (_: Throwable) {
+                null
+            }
+            runOnUiThread {
+                if (destroyed || !dialog.isShowing) {
+                    try {
+                        if (bmp != null && !bmp.isRecycled) bmp.recycle()
+                    } catch (_: Exception) {
+                    }
+                    return@runOnUiThread
+                }
+                progress.visibility = View.GONE
+                if (bmp != null && !bmp.isRecycled) {
+                    previewBitmap = bmp
+                    zoom.setPhoto(bmp)
+                } else {
+                    dismissPreview()
+                    Toast.makeText(
+                        this@PhotoOrderActivity,
+                        getString(R.string.photo_preview_failed),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                // Keep the label in the caption meaningful if the row was re-ordered meanwhile.
+                caption.text = getString(R.string.photo_preview_hint, label)
+            }
+        }
+    }
+
+    private fun dismissPreview() {
+        try {
+            previewDialog?.dismiss()
+        } catch (_: Exception) {
+        }
+        previewDialog = null
+    }
+
     private fun rotatedThumb(base: Bitmap, turns: Int): Bitmap {
         if (turns == 0) return base
         val key = "${System.identityHashCode(base)}#$turns"
@@ -284,6 +434,7 @@ class PhotoOrderActivity : AppCompatActivity() {
         private const val BUNDLE_URIS = "state_uris"
         private const val BUNDLE_TURNS = "state_turns"
         private const val THUMB_WIDTH = 480
+        private const val PREVIEW_WIDTH = 2048
 
         fun intent(context: Context, uris: List<String>): Intent =
             Intent(context, PhotoOrderActivity::class.java).apply {

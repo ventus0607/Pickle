@@ -29,7 +29,9 @@
     <string name="zoom_out">작게</string>
     <string name="open_another">다른 문서</string>
     <string name="page_label">%1$d쪽</string>
-    <string name="page_links_title">이 쪽의 링크를 누르면 열려요</string>
+    <string name="photo_links_button">사진 속 링크 보기</string>
+    <string name="photo_links_dialog_title">사진 속 링크 %1$d개</string>
+    <string name="photo_links_dialog_hint">링크를 누르면 브라우저에서 열려요.</string>
     <string name="doc_links_title">문서 속 링크 바로가기</string>
     <string name="loading">문서를 여는 중이에요…\n잠시만 기다려 주세요</string>
     <string name="loading_pdf">PDF 문서를 크게 그리는 중이에요…\n잠시만 기다려 주세요</string>
@@ -184,9 +186,13 @@
 
     <!-- v1.7.2: 사진 여러 장 → PDF (순서 · 90도 회전) -->
     <string name="photo_order_title">사진 순서 · 회전</string>
-    <string name="photo_order_hint">사진이 PDF에 들어가는 순서예요. 위·아래로 순서를 바꾸고, 90° 회전을 눌러 사진을 돌려 보세요. 한 장이 A4 한 쪽에 들어갑니다.</string>
+    <string name="photo_order_hint">사진이 PDF에 들어가는 순서예요. 위·아래로 순서를 바꾸고, 90° 회전을 눌러 사진을 돌려 보세요. 한 장이 A4 한 쪽에 들어갑니다. 사진 오른쪽 위 돋보기를 누르면 서류 글씨를 크게 확인할 수 있어요.</string>
     <string name="photo_order_number">%1$d</string>
     <string name="photo_order_item_label">사진 %1$d</string>
+    <string name="photo_order_magnify_desc">사진 %1$d 돋보기로 크게 보기</string>
+    <string name="photo_preview_hint">사진 %1$d · 두 손가락으로 벌려 크게 보세요</string>
+    <string name="photo_preview_close">닫기</string>
+    <string name="photo_preview_failed">사진을 크게 불러오지 못했어요.</string>
     <string name="photo_order_up">위로</string>
     <string name="photo_order_down">아래로</string>
     <string name="photo_order_rotate">90° 회전</string>
