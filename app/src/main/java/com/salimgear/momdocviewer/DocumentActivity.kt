@@ -10,7 +10,6 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
-import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -32,7 +31,7 @@ import java.util.concurrent.Executors
 class DocumentActivity : AppCompatActivity() {
 
     private lateinit var tvTitle: TextView
-    private lateinit var pdfScroll: ScrollView
+    private lateinit var pdfZoom: ZoomablePdfLayout
     private lateinit var pdfPages: LinearLayout
     private lateinit var webView: WebView
     private lateinit var messageScroll: ScrollView
@@ -48,7 +47,6 @@ class DocumentActivity : AppCompatActivity() {
 
     @Volatile private var renderToken = 0
     @Volatile private var currentType: DocType = DocType.UNKNOWN
-    @Volatile private var pdfZoomIndex = 1
     @Volatile private var webZoomIndex = 1
     @Volatile private var pdfDocument: PdfRenderer? = null
     @Volatile private var pdfPfd: ParcelFileDescriptor? = null
@@ -71,7 +69,7 @@ class DocumentActivity : AppCompatActivity() {
         setContentView(R.layout.activity_document)
 
         tvTitle = findViewById(R.id.tvTitle)
-        pdfScroll = findViewById(R.id.pdfScroll)
+        pdfZoom = findViewById(R.id.pdfZoom)
         pdfPages = findViewById(R.id.pdfPages)
         webView = findViewById(R.id.webView)
         messageScroll = findViewById(R.id.messageScroll)
@@ -127,7 +125,10 @@ class DocumentActivity : AppCompatActivity() {
             showMessage(getString(R.string.error_no_file))
             return
         }
-        val name = intent.getStringExtra(EXTRA_NAME) ?: queryDisplayName(uri) ?: uri.lastPathSegment ?: "문서"
+        val name = intent.getStringExtra(EXTRA_NAME)
+            ?: FileTypeDetector.displayNameOf(this, uri)
+            ?: uri.lastPathSegment
+            ?: "문서"
         openDocument(uri, name)
     }
 
@@ -138,7 +139,7 @@ class DocumentActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
 
-        val name = queryDisplayName(uri) ?: fallbackName
+        val name = FileTypeDetector.displayNameOf(this, uri) ?: fallbackName
         tvTitle.text = name
         prefs.edit()
             .putString("recent_uri", uri.toString())
@@ -159,9 +160,10 @@ class DocumentActivity : AppCompatActivity() {
                 if (token != renderToken || isDestroyed) return@runOnUiThread
                 when (type) {
                     DocType.PDF -> showPdf(uri, name)
-                    DocType.HWPX -> showHwpx(uri, name)
-                    DocType.HWP_OLD -> showMessage(
-                        getString(R.string.hwp_old_title) + "\n\n" + getString(R.string.hwp_old_body)
+                    DocType.HWPX -> showHtmlDocument(uri, name, DocType.HWPX)
+                    DocType.HWP -> showHtmlDocument(uri, name, DocType.HWP)
+                    DocType.HWP_LEGACY -> showMessage(
+                        getString(R.string.hwp_legacy_title) + "\n\n" + getString(R.string.hwp_legacy_body)
                     )
                     DocType.UNKNOWN -> showMessage(getString(R.string.unmatched_file))
                 }
@@ -169,13 +171,17 @@ class DocumentActivity : AppCompatActivity() {
         }
     }
 
+    // ---------------------------------------------------------------------------------------
+    // PDF viewer (high-resolution PdfRenderer bitmaps in a pinch-zoom / drag container)
+    // ---------------------------------------------------------------------------------------
+
     private fun showPdf(uri: Uri, name: String) {
         currentType = DocType.PDF
-        pdfZoomIndex = 1
         pdfLinks = emptyMap()
         clearPdfPages()
+        pdfZoom.resetZoom()
 
-        pdfScroll.visibility = View.VISIBLE
+        pdfZoom.visibility = View.VISIBLE
         webView.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
@@ -201,7 +207,7 @@ class DocumentActivity : AppCompatActivity() {
                 pdfPfd = pfd
                 pdfDocument = renderer
                 pdfLinks = links
-                renderAndShowPdf(token, resetScroll = true)
+                renderPdfPages(token)
             } catch (_: Throwable) {
                 runOnUiThread {
                     if (token == renderToken && !isDestroyed) {
@@ -213,82 +219,95 @@ class DocumentActivity : AppCompatActivity() {
     }
 
     /**
-     * Runs on [worker]. Renders every page of the open PDF at the current zoom level and
-     * hands the bitmaps to the UI thread.
+     * Runs on [worker]. Renders every page of the open PDF at a high resolution (slightly
+     * oversampled so pinch-zoom stays crisp) and hands the bitmaps to the UI thread.
      */
-    private fun renderAndShowPdf(token: Int, resetScroll: Boolean) {
+    private fun renderPdfPages(token: Int) {
         val renderer = pdfDocument ?: return
-        val pages = ArrayList<RenderedPage>()
         val displayWidth = resources.displayMetrics.widthPixels.coerceAtLeast(480)
-        val zoom = PDF_ZOOM_LEVELS[pdfZoomIndex.coerceIn(0, PDF_ZOOM_LEVELS.size - 1)]
-        val targetWidth = (displayWidth * zoom).toInt().coerceIn(360, 2800)
         val pageCount = try { renderer.pageCount } catch (_: Throwable) { 0 }
-        // Keep all rendered pages comfortably inside the available heap (4 bytes per pixel).
-        val heapPixels = (Runtime.getRuntime().maxMemory() * 0.35 / 4.0).toLong()
-        val perPagePixelBudget = (heapPixels / pageCount.coerceAtLeast(1))
-            .coerceIn(1_000_000L, 10_000_000L)
-        var outOfMemory = false
-
-        for (i in 0 until pageCount) {
-            if (token != renderToken) return
-            var bitmap: Bitmap? = null
-            try {
-                val page = renderer.openPage(i)
-                try {
-                    val ratio = page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)
-                    var w = targetWidth
-                    var h = (w * ratio).toInt().coerceAtLeast(1)
-                    if (w.toLong() * h > perPagePixelBudget) {
-                        val scale = Math.sqrt(perPagePixelBudget.toDouble() / (w.toLong() * h)).toFloat()
-                        w = (w * scale).toInt().coerceAtLeast(1)
-                        h = (h * scale).toInt().coerceAtLeast(1)
-                    }
-                    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    bmp.eraseColor(Color.WHITE)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bitmap = bmp
-                } finally {
-                    try { page.close() } catch (_: Exception) {}
-                }
-            } catch (_: OutOfMemoryError) {
-                outOfMemory = true
-                bitmap = null
-                break
-            } catch (_: Throwable) {
-                bitmap = null
+        if (pageCount <= 0) {
+            runOnUiThread {
+                if (token == renderToken && !isDestroyed) showMessage(getString(R.string.error_open))
             }
-            val bmp = bitmap
-            if (bmp != null) {
-                pages.add(RenderedPage(i, bmp, pdfLinks[i] ?: emptyList()))
-            }
-        }
-
-        if (outOfMemory && token == renderToken && pdfZoomIndex > 0) {
-            // Retry at a smaller zoom level so every page still gets shown.
-            pages.forEach { try { it.bitmap.recycle() } catch (_: Exception) {} }
-            pdfZoomIndex -= 1
-            renderAndShowPdf(token, resetScroll)
             return
         }
+        val heapPixels = (Runtime.getRuntime().maxMemory() * 0.35 / 4.0).toLong()
+        val perPagePixelBudget = (heapPixels / pageCount)
+            .coerceIn(1_000_000L, 8_000_000L)
 
-        val rendered = pages
+        var renderScale = PDF_RENDER_OVERSAMPLE
+        var attempt = 0
+        var result: ArrayList<RenderedPage>? = null
+        while (result == null && attempt < 3) {
+            if (token != renderToken) return
+            val pages = ArrayList<RenderedPage>()
+            val targetWidth = (displayWidth * renderScale).toInt().coerceIn(displayWidth, 2600)
+            var outOfMemory = false
+            for (i in 0 until pageCount) {
+                if (token != renderToken) {
+                    pages.forEach { try { it.bitmap.recycle() } catch (_: Exception) {} }
+                    return
+                }
+                var bitmap: Bitmap? = null
+                try {
+                    val page = renderer.openPage(i)
+                    try {
+                        val ratio = page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)
+                        var w = targetWidth
+                        var h = (w * ratio).toInt().coerceAtLeast(1)
+                        if (w.toLong() * h > perPagePixelBudget) {
+                            val scale = Math.sqrt(perPagePixelBudget.toDouble() / (w.toLong() * h)).toFloat()
+                            w = (w * scale).toInt().coerceAtLeast(1)
+                            h = (h * scale).toInt().coerceAtLeast(1)
+                        }
+                        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        bmp.eraseColor(Color.WHITE)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmap = bmp
+                    } finally {
+                        try { page.close() } catch (_: Exception) {}
+                    }
+                } catch (_: OutOfMemoryError) {
+                    outOfMemory = true
+                    bitmap = null
+                    break
+                } catch (_: Throwable) {
+                    bitmap = null
+                }
+                val bmp = bitmap
+                if (bmp != null) {
+                    pages.add(RenderedPage(i, bmp, pdfLinks[i] ?: emptyList()))
+                }
+            }
+
+            if (outOfMemory) {
+                // Retry at a lower render resolution so every page still gets shown.
+                pages.forEach { try { it.bitmap.recycle() } catch (_: Exception) {} }
+                renderScale *= 0.75f
+                attempt++
+                continue
+            }
+            result = pages
+        }
+
+        val rendered = result
         runOnUiThread {
             if (token != renderToken || isDestroyed) {
-                rendered.forEach { try { it.bitmap.recycle() } catch (_: Exception) {} }
+                rendered?.forEach { try { it.bitmap.recycle() } catch (_: Exception) {} }
                 return@runOnUiThread
             }
-            if (rendered.isEmpty()) {
+            if (rendered.isNullOrEmpty()) {
                 showMessage(getString(R.string.error_open))
             } else {
-                populatePdfPages(rendered, resetScroll)
+                populatePdfPages(rendered)
             }
         }
     }
 
-    private fun populatePdfPages(pages: List<RenderedPage>, resetScroll: Boolean) {
-        val previousScroll = if (resetScroll) 0 else pdfScroll.scrollY
+    private fun populatePdfPages(pages: List<RenderedPage>) {
         clearPdfPages()
-        pdfScroll.visibility = View.VISIBLE
+        pdfZoom.visibility = View.VISIBLE
         webView.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
@@ -302,6 +321,10 @@ class DocumentActivity : AppCompatActivity() {
                 setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary_dark))
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setPadding(dp(6), dp(10), dp(6), dp(4))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             }
             pdfPages.addView(pageLabel)
 
@@ -311,12 +334,12 @@ class DocumentActivity : AppCompatActivity() {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 setBackgroundColor(Color.WHITE)
                 contentDescription = getString(R.string.page_label, rp.index + 1)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             }
-            val imageParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            pdfPages.addView(image, imageParams)
+            pdfPages.addView(image)
 
             if (rp.links.isNotEmpty()) {
                 val linkTitle = TextView(this).apply {
@@ -325,10 +348,14 @@ class DocumentActivity : AppCompatActivity() {
                     setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary_dark))
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setPadding(dp(4), dp(14), dp(4), dp(2))
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
                 }
                 pdfPages.addView(linkTitle)
                 for (link in rp.links) {
-                    pdfPages.addView(makeLinkButton(link, rp.bitmap.width))
+                    pdfPages.addView(makeLinkButton(link))
                 }
             }
 
@@ -336,7 +363,7 @@ class DocumentActivity : AppCompatActivity() {
                 setBackgroundColor(ContextCompat.getColor(this@DocumentActivity, R.color.border))
             }
             val dividerParams = LinearLayout.LayoutParams(
-                rp.bitmap.width, dp(1)
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
             ).apply {
                 topMargin = dp(22)
                 bottomMargin = dp(6)
@@ -345,16 +372,14 @@ class DocumentActivity : AppCompatActivity() {
         }
 
         loadingBox.visibility = View.GONE
-        pdfScroll.post {
-            if (resetScroll) {
-                pdfScroll.scrollTo(0, 0)
-            } else {
-                pdfScroll.scrollTo(0, previousScroll)
-            }
+        // New page views are measured on the next layout pass; reset the zoom afterwards.
+        pdfZoom.post {
+            pdfZoom.resetZoom()
+            pdfZoom.requestLayout()
         }
     }
 
-    private fun makeLinkButton(link: DocLink, widthPx: Int): MaterialButton {
+    private fun makeLinkButton(link: DocLink): MaterialButton {
         val button = MaterialButton(this)
         button.text = "🔗 " + (link.label.ifBlank { link.url })
         button.textSize = 20f
@@ -369,7 +394,7 @@ class DocumentActivity : AppCompatActivity() {
         button.setPadding(dp(16), dp(12), dp(16), dp(12))
         button.setOnClickListener { openLink(link.url) }
         val params = LinearLayout.LayoutParams(
-            widthPx,
+            ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
             topMargin = dp(8)
@@ -378,12 +403,18 @@ class DocumentActivity : AppCompatActivity() {
         return button
     }
 
-    private fun showHwpx(uri: Uri, name: String) {
-        currentType = DocType.HWPX
+    // ---------------------------------------------------------------------------------------
+    // HWP (binary 5.0) / HWPX (XML zip) viewer (WebView with pinch zoom + text zoom buttons)
+    // ---------------------------------------------------------------------------------------
+
+    private data class HtmlDocResult(val html: String, val hasContent: Boolean)
+
+    private fun showHtmlDocument(uri: Uri, name: String, type: DocType) {
+        currentType = type
         webZoomIndex = 1
         clearPdfPages()
         webView.visibility = View.GONE
-        pdfScroll.visibility = View.GONE
+        pdfZoom.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
         showLoading(getString(R.string.loading))
@@ -391,7 +422,17 @@ class DocumentActivity : AppCompatActivity() {
         val token = ++renderToken
         worker.execute {
             try {
-                val result = HwpxParser.parse(applicationContext, uri, name)
+                val result: HtmlDocResult = if (type == DocType.HWPX) {
+                    val r = HwpxParser.parse(applicationContext, uri, name)
+                    HtmlDocResult(r.html, r.hasContent)
+                } else {
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("파일을 열 수 없어요")
+                    input.use { stream ->
+                        val r = HwpParser.parse(stream, name)
+                        HtmlDocResult(r.html, r.hasContent)
+                    }
+                }
                 runOnUiThread {
                     if (token != renderToken || isDestroyed) return@runOnUiThread
                     if (!result.hasContent) {
@@ -402,6 +443,16 @@ class DocumentActivity : AppCompatActivity() {
                     webView.loadDataWithBaseURL(null, result.html, "text/html", "UTF-8", null)
                     loadingBox.visibility = View.GONE
                     webView.visibility = View.VISIBLE
+                }
+            } catch (e: HwpParser.UnsupportedHwpException) {
+                runOnUiThread {
+                    if (token != renderToken || isDestroyed) return@runOnUiThread
+                    when (e.kind) {
+                        HwpParser.UnsupportedKind.PASSWORD -> showMessage(
+                            getString(R.string.hwp_password_title) + "\n\n" + getString(R.string.hwp_password_body)
+                        )
+                        HwpParser.UnsupportedKind.NOT_HWP -> showMessage(getString(R.string.error_open))
+                    }
                 }
             } catch (_: Throwable) {
                 runOnUiThread {
@@ -480,26 +531,9 @@ class DocumentActivity : AppCompatActivity() {
     private fun changeZoom(delta: Int) {
         when (currentType) {
             DocType.PDF -> {
-                val next = (pdfZoomIndex + delta).coerceIn(0, PDF_ZOOM_LEVELS.size - 1)
-                if (next == pdfZoomIndex) return
-                pdfZoomIndex = next
-                // Still loading the document: the pending render will pick up the new zoom.
-                if (pdfDocument == null) return
-                val token = ++renderToken
-                showLoading(getString(R.string.loading_pdf))
-                worker.execute {
-                    try {
-                        renderAndShowPdf(token, resetScroll = false)
-                    } catch (_: Throwable) {
-                        runOnUiThread {
-                            if (token == renderToken && !isDestroyed) {
-                                showMessage(getString(R.string.error_open))
-                            }
-                        }
-                    }
-                }
+                pdfZoom.zoomStep(delta)
             }
-            DocType.HWPX -> {
+            DocType.HWPX, DocType.HWP -> {
                 val next = (webZoomIndex + delta).coerceIn(0, HWPX_ZOOM_LEVELS.size - 1)
                 if (next == webZoomIndex) return
                 webZoomIndex = next
@@ -517,9 +551,12 @@ class DocumentActivity : AppCompatActivity() {
                 Intent.EXTRA_MIME_TYPES,
                 arrayOf(
                     "application/pdf",
+                    "application/haansofthwp",
+                    "application/x-hwp",
+                    "application/vnd.hancom.hwp",
+                    "application/vnd.hancom.hwpx",
                     "application/hwp+zip",
                     "application/zip",
-                    "application/x-hwp",
                     "application/octet-stream"
                 )
             )
@@ -545,7 +582,7 @@ class DocumentActivity : AppCompatActivity() {
     }
 
     private fun showMessage(text: String) {
-        pdfScroll.visibility = View.GONE
+        pdfZoom.visibility = View.GONE
         webView.visibility = View.GONE
         loadingBox.visibility = View.GONE
         bottomBar.visibility = View.GONE
@@ -577,22 +614,6 @@ class DocumentActivity : AppCompatActivity() {
         closePdfInternal()
     }
 
-    private fun queryDisplayName(uri: Uri): String? {
-        try {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) {
-                        val value = cursor.getString(idx)
-                        if (!value.isNullOrBlank()) return value
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        return null
-    }
-
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private data class RenderedPage(
@@ -603,7 +624,7 @@ class DocumentActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NAME = "extra_name"
-        private val PDF_ZOOM_LEVELS = floatArrayOf(0.8f, 1.0f, 1.35f, 1.7f, 2.1f, 2.5f)
+        private const val PDF_RENDER_OVERSAMPLE = 1.6f
         private val HWPX_ZOOM_LEVELS = intArrayOf(100, 130, 160, 190, 220, 250)
     }
 }

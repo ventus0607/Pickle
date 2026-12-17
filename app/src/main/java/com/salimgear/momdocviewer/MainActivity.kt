@@ -41,10 +41,15 @@ class MainActivity : AppCompatActivity() {
         btnOpenHwpx.setOnClickListener {
             openPicker(
                 arrayOf(
+                    "application/haansofthwp",
+                    "application/x-hwp",
+                    "application/vnd.hancom.hwp",
+                    "application/vnd.hancom.hwpx",
                     "application/hwp+zip",
+                    "application/hwpx",
+                    "application/x-hwpx",
                     "application/zip",
-                    "application/octet-stream",
-                    "application/x-hwp"
+                    "application/octet-stream"
                 )
             )
         }

@@ -11,8 +11,8 @@ android {
         applicationId = "com.salimgear.momdocviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {
@@ -34,6 +34,10 @@ android {
         jvmTarget = "17"
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
         resources {
             excludes += setOf(
@@ -41,7 +45,10 @@ android {
                 "META-INF/LICENSE",
                 "META-INF/LICENSE.txt",
                 "META-INF/NOTICE",
-                "META-INF/NOTICE.txt"
+                "META-INF/NOTICE.txt",
+                "META-INF/*.SF",
+                "META-INF/*.DSA",
+                "META-INF/*.RSA"
             )
         }
     }
@@ -54,4 +61,8 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     // PDF link annotation parsing (PDFBox-Android, Apache 2.0)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // HWP 5.0 (.hwp, OLE2 binary) reader - hwplib bundles a relocated Apache POI (Apache 2.0)
+    implementation("kr.dogfoot:hwplib:1.1.11")
+
+    testImplementation("junit:junit:4.13.2")
 }

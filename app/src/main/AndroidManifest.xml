@@ -26,7 +26,16 @@
             android:exported="true"
             android:label="@string/app_name">
 
-            <!-- Open PDF / HWPX from a file manager or browser link -->
+            <!--
+                Open documents from file managers, browsers, and messaging apps
+                (KakaoTalk / Samsung Messages attachments).
+
+                Filter 1: document MIME types that Android apps commonly use for
+                PDF, HWP 5.0 and HWPX. KakaoTalk hands attachments over as content://
+                URIs and often uses Hancom's proprietary MIME type or generic
+                application/octet-stream; some file managers use file:// URIs.
+                No path constraints here, so ANY content/file URI with these MIME types matches.
+            -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -34,19 +43,68 @@
                 <data android:scheme="content" />
                 <data android:scheme="file" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/haansofthwp" />
+                <data android:mimeType="application/x-hwp" />
+                <data android:mimeType="application/vnd.hancom.hwp" />
+                <data android:mimeType="application/vnd.hancom.hwpx" />
                 <data android:mimeType="application/hwp+zip" />
+                <data android:mimeType="application/hwpx" />
+                <data android:mimeType="application/x-hwpx" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
-            <!-- Share / send a document into this app -->
+            <!--
+                Filter 2: catch-all MIME (*/*) for content:// or file:// URIs whose path ends
+                in .pdf/.hwp/.hwpx, even when the sending app gives no useful MIME type.
+                (Path matching only works when the URI path carries the extension; when the
+                extension is hidden, Filter 1's MIME types and FileTypeDetector's magic-byte
+                sniffing handle it.)
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="*/*" />
+                <data android:pathSuffix=".pdf" />
+                <data android:pathSuffix=".PDF" />
+                <data android:pathSuffix=".hwp" />
+                <data android:pathSuffix=".HWP" />
+                <data android:pathSuffix=".hwpx" />
+                <data android:pathSuffix=".HWPX" />
+            </intent-filter>
+
+            <!--
+                Filter 3: some apps open pages through http(s) links that end with the
+                document extension; only offer the app for those (no generic web pages).
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="*/*" />
+                <data android:pathSuffix=".pdf" />
+                <data android:pathSuffix=".hwp" />
+                <data android:pathSuffix=".hwpx" />
+            </intent-filter>
+
+            <!-- Share / send a document into this app (KakaoTalk "공유", mail attachments) -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
-                <data android:mimeType="application/hwp+zip" />
-                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/haansofthwp" />
                 <data android:mimeType="application/x-hwp" />
+                <data android:mimeType="application/vnd.hancom.hwp" />
+                <data android:mimeType="application/vnd.hancom.hwpx" />
+                <data android:mimeType="application/hwp+zip" />
+                <data android:mimeType="application/hwpx" />
+                <data android:mimeType="application/x-hwpx" />
+                <data android:mimeType="application/zip" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
