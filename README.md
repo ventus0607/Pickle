@@ -9,7 +9,7 @@
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [MomDocViewer-v1.1-debug.apk](https://github.com/ventus0607/Pickle/releases/download/v1.1/MomDocViewer-v1.1-debug.apk) (릴리스에는 `MomDocViewer-debug.apk` 라는 같은 파일도 함께 있습니다)
+- 최신 APK: [MomDocViewer-v1.1-debug.apk](https://github.com/ventus0607/Pickle/releases/download/v1.1/MomDocViewer-v1.1-debug.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
 - v1.1은 v1.0과 **같은 서명 키**로 빌드되어, v1.0이 설치된 폰에 덮어쓰기 업데이트할 수 있습니다.
