@@ -297,6 +297,98 @@ def sample_korean_pdf(path):
             os.remove(tmp_font)
 
 
+def sample_scaled_hwp_pdf(path):
+    """v1.7.1: HWP(한컴)에서 내보낸 PDF의 글자 크기 구조를 재현한 2쪽 문서.
+
+    한컴 오피스의 PDF 내보내기는 본문 전체를 축소된 좌표계(q 0.25 0 0 0.25 0 0 cm) 안에
+    넣고 Tf 글자 크기를 그 역수(×4)로 적는다. 그 결과 PDFBox의 TextPosition.fontSizeInPt는
+    4배로 부풀지만 화면에 그려지는 글자는 1/4 크기다. 또 한컴에 설치된 폰트처럼
+    FontDescriptor /FontBBox가 실제 em보다 크게 적힌 경우도 함께 흉내 낸다
+    (TextPosition.heightDir가 부풀어 오르는 조건).
+
+    Page 1: 축소 좌표계 안의 큰 제목(화면 30pt) + 작은 본문(11pt) + 90° 회전한 세로 라벨
+            + FontBBox가 부푼 폰트로 쓴 줄
+    Page 2: /Rotate 90으로 돌려 놓은 쪽(가로 문서) — 화면 좌표 매핑 확인용
+    """
+    font_candidates = [
+        "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJKkr-Regular.otf",
+    ]
+    source_font = next((f for f in font_candidates if os.path.exists(f)), None)
+    if source_font is None:
+        print("skip sample-scaled-hwp.pdf: no Korean font found")
+        return
+
+    title = "재직증명서"
+    address = "주소: 담양군 담양읍 무정로 251-38"
+    proof = "상기와 같이 재직하고 있음을 증명함."
+    label = "재직사항"
+    site = "현장소재지 : 담양군 담양읍 무정로 251-38"
+
+    from fontTools import subset
+
+    chars = "".join([title, address, proof, label, site, "보통 예금"]) + " ().:~-"
+    tmp_font = path + ".subset.ttf"
+    opts = subset.Options()
+    opts.layout_features = ["*"]
+    opts.name_IDs = ["*"]
+    opts.notdef_outline = True
+    opts.recalc_bounds = True
+    opts.drop_tables += ["DSIG"]
+    font = subset.load_font(source_font, opts)
+    subsetter = subset.Subsetter(options=opts)
+    subsetter.populate(text=chars)
+    subsetter.subset(font)
+    subset.save_font(font, tmp_font, opts)
+    font.close()
+
+    scale = 0.25          # 한컴 내보내기의 축소 좌표계
+    inv = 1.0 / scale
+    try:
+        doc = fitz.open()
+        # 화면(A4 595x842)의 4배 크기 캔버스에 그린 뒤 0.25로 축소해 넣는다.
+        p1 = doc.new_page(width=595 * inv, height=842 * inv)
+        p1.insert_text((72 * inv, 120 * inv), title, fontname="noto", fontfile=tmp_font, fontsize=30 * inv)
+        p1.insert_text((72 * inv, 170 * inv), address, fontname="noto", fontfile=tmp_font, fontsize=11 * inv)
+        p1.insert_text((72 * inv, 200 * inv), proof, fontname="noto", fontfile=tmp_font, fontsize=11 * inv)
+        # 표의 세로 라벨: 왼쪽 열에 90° 돌려서 위에서 아래로 읽히게 (한글 표에서 흔한 모양)
+        p1.insert_text((60 * inv, 240 * inv), label, fontname="noto", fontfile=tmp_font,
+                       fontsize=10 * inv, rotate=90)
+
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_text((72, 200), site, fontname="noto", fontfile=tmp_font, fontsize=12)
+        p2.set_rotation(90)
+
+        doc.save(path, garbage=4, deflate=True, clean=True)
+        doc.close()
+
+        # 1) 본문을 축소 좌표계로 감싼다 (한컴 내보내기 모양).
+        doc = fitz.open(path)
+        p1 = doc[0]
+        xref = p1.get_contents()[0]
+        stream = doc.xref_stream(xref)
+        doc.update_stream(
+            xref,
+            b"q %g 0 0 %g 0 0 cm\n" % (scale, scale) + stream + b"\nQ\n",
+        )
+        # 캔버스를 화면 크기(A4)로 줄인다: 4배 캔버스 내용이 0.25로 줄어 A4를 꽉 채운다.
+        doc.xref_set_key(p1.xref, "MediaBox", "[0 0 %g %g]" % (595, 842))
+        doc.xref_set_key(p1.xref, "CropBox", "[0 0 %g %g]" % (595, 842))
+        # 2) 폰트 서술자의 FontBBox를 실제보다 크게(약 5배) 부풀린다.
+        for x in range(1, doc.xref_length()):
+            try:
+                if doc.xref_get_key(x, "Type")[1] != "/FontDescriptor":
+                    continue
+            except Exception:
+                continue
+            doc.xref_set_key(x, "FontBBox", "[0 -1200 4100 4100]")
+        doc.saveIncr()
+        doc.close()
+    finally:
+        if os.path.exists(tmp_font):
+            os.remove(tmp_font)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sample_xlsx(os.path.join(OUT, "sample-sheet.xlsx"))
@@ -333,6 +425,7 @@ def main():
         os.path.join(OUT, "encrypted.pdf"),
     )
     sample_korean_pdf(os.path.join(OUT, "sample-korean.pdf"))
+    sample_scaled_hwp_pdf(os.path.join(OUT, "sample-scaled-hwp.pdf"))
     print("fixtures written to", OUT)
 
 

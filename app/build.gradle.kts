@@ -11,8 +11,8 @@ android {
         applicationId = "com.salimgear.momdocviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.7"
+        versionCode = 10
+        versionName = "1.7.1"
     }
 
     // 서명키 고정 (설치 오류 방지)

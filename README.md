@@ -5,14 +5,14 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.7** (versionCode 9)
+- 현재 버전: **v1.7.1** (versionCode 10)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.7.apk](https://github.com/ventus0607/Pickle/releases/download/v1.7/SaebitViewer-v1.7.apk)
+- 최신 APK: [SaebitViewer-v1.7.1.apk](https://github.com/ventus0607/Pickle/releases/download/v1.7.1/SaebitViewer-v1.7.1.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.7은 v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.6.1이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
+- v1.7.1은 v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.7이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -30,7 +30,7 @@
 | CSV/TSV (v1.6) | 쉼표·탭·세미콜론 자동 구분, 따옴표 안의 쉼표·줄바꿈 처리, EUC-KR 파일도 표로 표시 |
 | ZIP 바로 열기 (v1.6) | `.zip`을 풀지 않고 **내부 파일 목록**을 보여 주고, 누르면 앱 뷰어로 바로 열림. **CP949 한글 파일명**도 깨지지 않음(중앙 디렉터리 원본 이름 바이트를 직접 해석). 그림 파일은 기본 갤러리로 열림 |
 | 비밀번호 PDF (v1.6) | 암호가 걸린 PDF를 만나면 **비밀번호 입력창**을 띄우고, 맞으면 PDFBox로 복호화한 사본을 만들어 고해상도로 표시. 틀리면 다시 입력 안내 |
-| 찾기 결과 정확히 표시 (v1.7) | PDF·HWP·HWPX·DOCX·XLSX·TXT 모두 **찾은 단어 자체에** 노란 형광 표시, 현재 결과는 주황색. PDF는 PDFBox 글자 좌표로 정확한 위치를 칠하고 부드럽게 이동 |
+| 찾기 결과 정확히 표시 (v1.7 → v1.7.1) | PDF·HWP·HWPX·DOCX·XLSX·TXT 모두 **찾은 단어 자체에** 노란 형광 표시, 현재 결과는 주황색. PDF는 PDFBox 글자 좌표로 정확한 위치를 칠하고 부드럽게 이동. v1.7.1부터 표시 높이가 **화면에 그려진 글자 크기 그대로** (한컴에서 내보낸 PDF의 축소 좌표계·큰 제목·세로로 돌아간 표 라벨·90° 돌아간 페이지도 포함) |
 | 글자 선택 · 복사 (v1.7) | **PDF도** 글자를 길게 누르면 단어가 선택되고 양쪽 핸들로 구역을 넓혀 **복사**. HWP·HWPX·DOCX·XLSX·TXT는 WebView 기본 길게 누르기 선택·복사 |
 | 펜 도구 (v1.7) | **펜** 버튼 → 손가락으로 체크·밑줄·동그라미를 자유롭게 그리기. 파랑/빨강/검정, 굵기 3단계, 되돌리기, 전체 지우기, 완료. PDF는 페이지별 좌표로 저장하고 PDF로·공유·인쇄에도 펜을 그려 반영 |
 | 문서 제목 바꾸기 (v1.7) | 상단 제목(또는 ✎)을 눌러 문서 표시 이름을 바꾸기. 바뀐 이름은 최근 목록에도 저장되고, ‘원래 이름으로’로 되돌릴 수 있음 |
@@ -111,9 +111,9 @@ MomDocViewer/
          │  ├─ PdfPageGeometryTest.kt                    # 사진→A4 배치
          │  ├─ HtmlHighlighterTest.kt / DocNotesStore    # 형광펜·메모 저장·재적용
          │  ├─ HwpParserTest.kt / HwpxParserTest.kt / DocHtmlTest.kt
-         │  ├─ PdfTextLayoutTest.kt / PenStrokeStoreTest.kt / PdfStrokeAnnotatorTest.kt  # v1.7
+         │  ├─ PdfTextLayoutTest.kt / PenStrokeStoreTest.kt / PdfStrokeAnnotatorTest.kt  # v1.7 · v1.7.1(글자 높이)
          │  ├─ RecentDocsStoreTest.kt / RecentFormatTest.kt / PdfSearchTest.kt
-         └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf 포함)
+         └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf, sample-scaled-hwp.pdf 포함)
 ```
 
 ## 빌드 방법

@@ -7,8 +7,10 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.InputStream
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * One rectangle on a PDF page in normalized display coordinates (0..1, origin at the top-left
@@ -74,11 +76,145 @@ data class PdfMatch(
 )
 
 /**
+ * Maps one PDF page's glyph geometry onto the display coordinates of the rendered page.
+ *
+ * PDFBox reports glyph positions in the page's own user space: origin at the lower-left of the
+ * CropBox, y pointing up, and **before** the page's /Rotate is applied. PdfRenderer (and the
+ * bitmap we paint the highlight on) shows the page the other way round: origin at the top-left,
+ * y pointing down, with /Rotate already applied and a 90°/270° page shown landscape. This class
+ * converts a glyph's text matrix into that display frame.
+ *
+ * The glyph height comes from the text matrix itself (device units per em, so any scale a form
+ * XObject or a CTM applies is included), never from `TextPosition.fontSizeInPt`, which is just the
+ * truncated Tf size multiplied by the text-matrix scale: 한컴(HWP)이 PDF를 내보낼 때처럼 본문을
+ * 축소된 좌표계(`q 0.25 0 0 0.25 0 0 cm`) 안에 넣고 Tf 크기를 그 역수로 적으면 fontSizeInPt만
+ * 몇 배로 부풀고 화면의 글자는 작다. 그 상태로 높이를 잡으면 강조 상자가 글자보다 몇 배
+ * 길쭉해지고 위로 밀린다. `TextPosition.heightDir`도 폰트의 FontBBox에서 나오므로 한글 폰트처럼
+ * bbox가 크게 적힌 경우 같이 부푼다 — 그래서 둘 다 쓰지 않고, 값이 비어 있을 때만 보조로 쓴다.
+ */
+internal class PdfPageFrame(
+    val width: Float,
+    val height: Float,
+    rotation: Int
+) {
+    /** /Rotate normalized to 0/90/180/270 (clockwise, as PDFBox reports it). */
+    val rotation: Int = (((rotation % 360) + 360) % 360) / 90 * 90
+
+    /** CropBox size in the page's own (unrotated) user space. */
+    private val cropWidth: Float = if (this.rotation == 90 || this.rotation == 270) height else width
+    private val cropHeight: Float = if (this.rotation == 90 || this.rotation == 270) width else height
+
+    /** Extra room a glyph may take beyond its em box before we stop believing the matrix. */
+    private val maxGlyphSize: Float = max(cropWidth, cropHeight) * 0.4f
+
+    /**
+     * Font size of [tp] in display units (i.e. how tall one em is drawn on screen), including
+     * any CTM scaling. Falls back to `heightDir` / `fontSizeInPt` only when the matrix carries no
+     * usable scale, and is clamped so one broken glyph cannot paint a full-page stripe.
+     */
+    fun glyphSize(tp: TextPosition): Float {
+        val m = tp.textMatrix
+        val emY = hypot(m.scaleY, m.shearX)
+        val emX = hypot(m.scaleX, m.shearY)
+        var size = when {
+            emY.isFinite() && emY > 0.01f -> emY
+            emX.isFinite() && emX > 0.01f -> emX
+            // heightDir is the font's own "height" (≈0.7 em for most fonts) in device units.
+            tp.heightDir.isFinite() && tp.heightDir > 0.01f -> tp.heightDir / 0.7f
+            tp.fontSizeInPt.isFinite() && tp.fontSizeInPt > 0f -> tp.fontSizeInPt
+            else -> 10f
+        }
+        if (!size.isFinite() || size <= 0f) size = 10f
+        return size.coerceIn(0.5f, maxGlyphSize.coerceAtLeast(1f))
+    }
+
+    /** Normalized (0..1, top-left origin) box of [tp] drawn with font size [size]. */
+    fun glyphRect(tp: TextPosition, size: Float): PdfRect {
+        val m = tp.textMatrix
+        val ox = if (m.translateX.isFinite()) m.translateX else 0f
+        val oy = if (m.translateY.isFinite()) m.translateY else 0f
+
+        // Text-space axes in device units: X runs along the text, Y is the glyph's "up".
+        val axLength = hypot(m.scaleX, m.shearY)
+        val ayLength = hypot(m.shearX, m.scaleY)
+        val ax = if (axLength > 0f) m.scaleX / axLength else 1f
+        val ay = if (axLength > 0f) m.shearY / axLength else 0f
+        val ux = if (ayLength > 0f) m.shearX / ayLength else 0f
+        val uy = if (ayLength > 0f) m.scaleY / ayLength else 1f
+
+        val advance = tp.widthDirAdj.takeIf { it.isFinite() && it > 0f }
+            ?: (axLength.takeIf { it.isFinite() && it > 0f } ?: size * 0.5f)
+        val ascent = size * ASCENT_RATIO
+        val descent = size * DESCENT_RATIO
+
+        // Four corners of the glyph box, in page (device) space.
+        val startUpX = ox + ux * ascent
+        val startUpY = oy + uy * ascent
+        val startDownX = ox - ux * descent
+        val startDownY = oy - uy * descent
+        val corners = floatArrayOf(
+            startUpX, startUpY,
+            startDownX, startDownY,
+            startUpX + ax * advance, startUpY + ay * advance,
+            startDownX + ax * advance, startDownY + ay * advance
+        )
+
+        var left = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        var top = Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
+        var i = 0
+        while (i < corners.size) {
+            val dx = corners[i]
+            val dy = corners[i + 1]
+            val x = displayX(dx, dy)
+            val y = displayY(dx, dy)
+            if (x < left) left = x
+            if (x > right) right = x
+            if (y < top) top = y
+            if (y > bottom) bottom = y
+            i += 2
+        }
+        return PdfRect(
+            left.coerceIn(0f, width) / width,
+            top.coerceIn(0f, height) / height,
+            right.coerceIn(0f, width) / width,
+            bottom.coerceIn(0f, height) / height
+        )
+    }
+
+    /** Display x (0..width, from the left) of a page-space point. */
+    private fun displayX(x: Float, y: Float): Float = when (rotation) {
+        90 -> y
+        180 -> cropWidth - x
+        270 -> width - y
+        else -> x
+    }
+
+    /** Display y (0..height, from the top) of a page-space point. */
+    private fun displayY(x: Float, y: Float): Float = when (rotation) {
+        90 -> x
+        180 -> y
+        270 -> height - x
+        else -> cropHeight - y
+    }
+
+    private companion object {
+        /**
+         * Share of one em painted above / below the baseline. Korean and Latin glyphs keep their
+         * ink inside roughly 0.85 em up and 0.15 em down; a little slack keeps the tallest
+         * strokes from being clipped by the highlight.
+         */
+        const val ASCENT_RATIO = 0.88f
+        const val DESCENT_RATIO = 0.22f
+    }
+}
+
+/**
  * Extracts each PDF page's glyph positions with PDFBox and converts them to normalized
  * top-left rectangles that line up with Android's PdfRenderer bitmap.
  */
 object PdfTextExtractor {
-
     /** Plain text of each page (kept for callers that only need text). */
     fun extractPages(context: Context, uri: Uri): List<String> {
         return try {
@@ -137,7 +273,14 @@ object PdfTextExtractor {
                 width = height
                 height = t
             }
-            out.add(buildPageText(positions, width.coerceAtLeast(1f), height.coerceAtLeast(1f)))
+            out.add(
+                buildPageText(
+                    positions,
+                    width.coerceAtLeast(1f),
+                    height.coerceAtLeast(1f),
+                    rotation
+                )
+            )
         }
         return out
     }
@@ -146,7 +289,8 @@ object PdfTextExtractor {
     fun buildPageText(
         positions: List<TextPosition>,
         pageWidth: Float,
-        pageHeight: Float
+        pageHeight: Float,
+        rotation: Int = 0
     ): PdfPageText {
         val text = StringBuilder()
         val glyphs = ArrayList<PdfGlyph>()
@@ -154,7 +298,10 @@ object PdfTextExtractor {
         var prevY = Float.NaN
         var prevRight = Float.NaN
         var prevSize = 0f
+        var prevDir = Int.MIN_VALUE
         var pendingSpace = false
+
+        val page = PdfPageFrame(pageWidth, pageHeight, rotation)
 
         for (tp in positions) {
             val raw = tp.unicode ?: continue
@@ -170,16 +317,15 @@ object PdfTextExtractor {
                 }
                 continue
             }
+            // Reading order / word gaps stay in PDFBox's direction-adjusted space, where the
+            // text always runs left to right whatever its rotation on the page.
             val x = tp.xDirAdj
             val y = tp.yDirAdj
+            val dir = (tp.dir / 90f).roundToInt() and 3
             if (!x.isFinite() || !y.isFinite()) continue
-            val size = when {
-                tp.fontSizeInPt.isFinite() && tp.fontSizeInPt > 0f -> tp.fontSizeInPt
-                tp.heightDir.isFinite() && tp.heightDir > 0f -> tp.heightDir * 0.7f
-                else -> 10f
-            }
-            val rawWidth = if (tp.widthDirAdj.isFinite()) tp.widthDirAdj else 0f
-            val newLine = !prevY.isNaN() && abs(y - prevY) > max(size, prevSize) * 0.6f
+            val size = page.glyphSize(tp)
+            val newLine = !prevY.isNaN() &&
+                (dir != prevDir || abs(y - prevY) > max(size, prevSize) * 0.6f)
             if (text.isNotEmpty()) {
                 if (newLine) {
                     text.append('\n')
@@ -193,18 +339,17 @@ object PdfTextExtractor {
             }
             pendingSpace = false
 
-            val left = min(x, x + rawWidth).coerceIn(0f, pageWidth) / pageWidth
-            val right = max(x, x + rawWidth).coerceIn(0f, pageWidth) / pageWidth
-            val top = (y - size * 0.88f).coerceIn(0f, pageHeight) / pageHeight
-            val bottom = (y + size * 0.22f).coerceIn(0f, pageHeight) / pageHeight
+            val rect = page.glyphRect(tp, size)
             val index = text.length
             // Keep NBSP-like spacing inside a run readable as a plain space.
             val cleaned = raw.map { if (isSpaceChar(it)) ' ' else it }.joinToString("")
             text.append(cleaned)
-            glyphs.add(PdfGlyph(text = cleaned, textIndex = index, line = line, rect = PdfRect(left, top, right, bottom)))
+            glyphs.add(PdfGlyph(text = cleaned, textIndex = index, line = line, rect = rect))
             prevY = y
             prevSize = size
-            prevRight = if (prevRight.isNaN() || x > prevRight) x + rawWidth else max(prevRight, x + rawWidth)
+            prevDir = dir
+            val advance = if (tp.widthDirAdj.isFinite() && tp.widthDirAdj > 0f) tp.widthDirAdj else 0f
+            prevRight = if (prevRight.isNaN() || x > prevRight) x + advance else max(prevRight, x + advance)
         }
         return PdfPageText(text.toString(), glyphs, line + 1)
     }
