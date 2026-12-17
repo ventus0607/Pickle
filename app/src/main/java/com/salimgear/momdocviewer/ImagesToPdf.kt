@@ -29,17 +29,34 @@ object ImagesToPdf {
         uris: List<Uri>,
         outFile: File,
         onProgress: ((done: Int, total: Int) -> Unit)? = null
+    ): Result = createFromItems(
+        context,
+        uris.map { PhotoItem(it.toString()) },
+        outFile,
+        onProgress
+    )
+
+    /**
+     * v1.7.2: photos in the user's chosen order, each turned [PhotoItem.quarterTurns] × 90°
+     * clockwise on top of the camera's EXIF orientation before being fitted to an A4 page.
+     */
+    fun createFromItems(
+        context: Context,
+        items: List<PhotoItem>,
+        outFile: File,
+        onProgress: ((done: Int, total: Int) -> Unit)? = null
     ): Result {
         val document = PdfDocument()
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         var pageNo = 0
         var skipped = 0
         try {
-            for ((index, uri) in uris.withIndex()) {
-                val bitmap = loadBitmap(context, uri, TARGET_WIDTH)
+            for ((index, item) in items.withIndex()) {
+                val decoded = loadBitmap(context, Uri.parse(item.uri), TARGET_WIDTH)
+                val bitmap = decoded?.let { rotateQuarterTurns(it, item.normalizedTurns) }
                 if (bitmap == null) {
                     skipped++
-                    onProgress?.invoke(index + 1, uris.size)
+                    onProgress?.invoke(index + 1, items.size)
                     continue
                 }
                 try {
@@ -64,7 +81,7 @@ object ImagesToPdf {
                 } finally {
                     bitmap.recycle()
                 }
-                onProgress?.invoke(index + 1, uris.size)
+                onProgress?.invoke(index + 1, items.size)
             }
             if (pageNo == 0) return Result(null, 0, skipped)
             outFile.parentFile?.mkdirs()
@@ -80,7 +97,8 @@ object ImagesToPdf {
         }
     }
 
-    private fun loadBitmap(context: Context, uri: Uri, targetWidth: Int): Bitmap? {
+    /** Decodes a gallery photo down to [targetWidth] and applies its EXIF orientation. */
+    internal fun loadBitmap(context: Context, uri: Uri, targetWidth: Int): Bitmap? {
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -128,6 +146,21 @@ object ImagesToPdf {
             val matrix = Matrix()
             if (degrees != 0f) matrix.postRotate(degrees)
             if (flip) matrix.postScale(-1f, 1f)
+            val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            if (rotated != bitmap) bitmap.recycle()
+            rotated
+        } catch (_: Exception) {
+            bitmap
+        }
+    }
+
+    /** Turns [bitmap] clockwise in 90° steps (v1.7.2 photo preview rotation). */
+    internal fun rotateQuarterTurns(bitmap: Bitmap, turns: Int): Bitmap {
+        val t = ((turns % 4) + 4) % 4
+        if (t == 0) return bitmap
+        return try {
+            val matrix = Matrix()
+            matrix.postRotate(t * 90f)
             val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
             if (rotated != bitmap) bitmap.recycle()
             rotated

@@ -33,6 +33,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recentList: LinearLayout
     private lateinit var etRecentSearch: EditText
     private lateinit var tvRecentEmpty: TextView
+    private lateinit var btnLockToggle: MaterialButton
+    private lateinit var lockOverlay: View
+    private lateinit var lock: AppLockController
 
     private val worker = Executors.newSingleThreadExecutor()
     private var recentEntries: List<RecentEntry> = emptyList()
@@ -50,15 +53,42 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // v1.7.2: 사진 여러 장 — Android 사진 선택기(체크박스 다중 선택으로 바로 열림)
     private val photoPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments()
+        ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)
     ) { uris ->
-        val picked = uris.orEmpty().filterNotNull()
-        if (picked.isEmpty()) {
-            Toast.makeText(this, getString(R.string.photos_none), Toast.LENGTH_LONG).show()
-            return@registerForActivityResult
+        onPhotosPicked(uris.orEmpty().filterNotNull())
+    }
+
+    // 사진 선택기를 지원하지 않는 기기: 갤러리 다중 선택(ACTION_GET_CONTENT + EXTRA_ALLOW_MULTIPLE)
+    private val legacyPhotoPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val picked = ArrayList<Uri>()
+        val clip = data.clipData
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { picked.add(it) }
+            }
+        } else {
+            data.data?.let { picked.add(it) }
         }
-        createPdfFromPhotos(picked)
+        onPhotosPicked(picked)
+    }
+
+    // v1.7.2: 고른 사진의 순서·90도 회전을 정하는 미리보기 화면에서 돌아온 결과
+    private val photoOrderLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val uris = data.getStringArrayListExtra(PhotoOrderActivity.EXTRA_URIS).orEmpty()
+        val turns = data.getIntArrayExtra(PhotoOrderActivity.EXTRA_TURNS) ?: IntArray(0)
+        val items = uris.mapIndexed { i, u -> PhotoItem(u, turns.getOrElse(i) { 0 }) }
+        if (items.isEmpty()) return@registerForActivityResult
+        createPdfFromPhotos(items)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +103,14 @@ class MainActivity : AppCompatActivity() {
         recentList = findViewById(R.id.recentList)
         etRecentSearch = findViewById(R.id.etRecentSearch)
         tvRecentEmpty = findViewById(R.id.tvRecentEmpty)
+        btnLockToggle = findViewById(R.id.btnLockToggle)
+        lockOverlay = findViewById(R.id.lockOverlay)
+
+        // v1.7.2: 선택형 지문 잠금 — 첫 실행에 한 번만 묻고, 첫 화면 버튼으로 언제든 켜고 끈다.
+        lock = AppLockController(this, lockOverlay) { updateLockToggle() }
+        btnLockToggle.setOnClickListener { toggleLockFromHeader() }
+        updateLockToggle()
+        if (!lock.isPrompted()) showFirstRunLockDialog()
 
         btnOpenPdf.setOnClickListener { openPicker(arrayOf("application/pdf")) }
         btnOpenHwpx.setOnClickListener {
@@ -110,6 +148,11 @@ class MainActivity : AppCompatActivity() {
 
         // Allow opening a document straight from a VIEW intent aimed at the launcher.
         handleShareIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::lock.isInitialized && lock.isPrompted()) lock.onStart()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -188,28 +231,85 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.photos_busy), Toast.LENGTH_SHORT).show()
             return
         }
+        // v1.7.2: 예전에는 문서 선택기(OpenMultipleDocuments)라 길게 눌러야 다중 선택이 됐다.
+        // 이제는 사진 선택기(PickMultipleVisualMedia)를 바로 띄워 체크박스로 여러 장을 고른다.
+        val photoPickerAvailable = try {
+            ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)
+        } catch (_: Throwable) {
+            false
+        }
+        if (photoPickerAvailable) {
+            try {
+                photoPickerLauncher.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                )
+                return
+            } catch (_: Throwable) {
+                // 아래 갤러리 다중 선택으로 대체
+            }
+        }
+        launchLegacyMultiPhotoPicker()
+    }
+
+    private fun launchLegacyMultiPhotoPicker() {
         try {
-            // 갤러리에서 여러 장을 한 번에 고르기 (ACTION_OPEN_DOCUMENT + 다중 선택)
-            photoPickerLauncher.launch(arrayOf("image/*"))
+            legacyPhotoPickerLauncher.launch(
+                Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+            )
         } catch (_: Exception) {
-            Toast.makeText(this, getString(R.string.photos_none), Toast.LENGTH_LONG).show()
+            try {
+                legacyPhotoPickerLauncher.launch(
+                    Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                )
+            } catch (_: Exception) {
+                Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
-    private fun createPdfFromPhotos(uris: List<Uri>) {
+    private fun onPhotosPicked(picked: List<Uri>) {
+        if (picked.isEmpty()) {
+            Toast.makeText(this, getString(R.string.photos_none), Toast.LENGTH_LONG).show()
+            return
+        }
+        for (uri in picked) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+                // 사진 선택기 URI는 일회성 권한인 경우가 많다 — 이 프로세스 안에서는 계속 읽힌다.
+            }
+        }
+        try {
+            photoOrderLauncher.launch(PhotoOrderActivity.intent(this, picked.map { it.toString() }))
+        } catch (_: Exception) {
+            createPdfFromPhotos(picked.map { PhotoItem(it.toString()) })
+        }
+    }
+
+    private fun createPdfFromPhotos(items: List<PhotoItem>) {
         creatingPdf = true
         Toast.makeText(
             this,
-            getString(R.string.photos_working, uris.size),
+            getString(R.string.photos_working, items.size),
             Toast.LENGTH_LONG
         ).show()
         worker.execute {
             val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.KOREA).format(Date())
             val out = File(LocalFileCache.exportsDir(this), "사진-$stamp.pdf")
             val result = try {
-                ImagesToPdf.create(this, uris, out)
+                ImagesToPdf.createFromItems(this, items, out)
             } catch (_: Throwable) {
-                ImagesToPdf.Result(null, 0, uris.size)
+                ImagesToPdf.Result(null, 0, items.size)
             }
             runOnUiThread {
                 creatingPdf = false
@@ -403,9 +503,67 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---------------------------------------------------------------------------------------
+    // v1.7.2: 선택형 지문 잠금 (첫 실행 1회 질문 · 첫 화면 버튼으로 켜고 끄기)
+    // ---------------------------------------------------------------------------------------
+
+    private fun showFirstRunLockDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.lock_first_title)
+            .setMessage(R.string.lock_first_body)
+            .setPositiveButton(R.string.lock_first_enable) { _, _ ->
+                if (!lock.deviceSecure()) {
+                    lock.markFirstPrompt(false)
+                    updateLockToggle()
+                    Toast.makeText(this, getString(R.string.lock_need_device_lock), Toast.LENGTH_LONG).show()
+                } else {
+                    lock.markFirstPrompt(true)
+                    updateLockToggle()
+                    Toast.makeText(this, getString(R.string.lock_enabled_toast), Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(R.string.lock_first_skip) { _, _ ->
+                lock.markFirstPrompt(false)
+                updateLockToggle()
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun updateLockToggle() {
+        if (!::btnLockToggle.isInitialized || !::lock.isInitialized) return
+        val on = lock.isEnabled()
+        btnLockToggle.text = getString(if (on) R.string.lock_toggle_on else R.string.lock_toggle_off)
+        btnLockToggle.setTextColor(ContextCompat.getColor(this, if (on) R.color.white else R.color.primary))
+        btnLockToggle.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (on) R.color.primary else R.color.primary_light)
+        )
+    }
+
+    private fun toggleLockFromHeader() {
+        if (lock.isEnabled()) {
+            // 끄기 전에 본인 확인을 한 번 한다.
+            Toast.makeText(this, getString(R.string.lock_auth_to_disable), Toast.LENGTH_SHORT).show()
+            lock.authenticate {
+                lock.setEnabled(false)
+                updateLockToggle()
+                Toast.makeText(this, getString(R.string.lock_disabled_toast), Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            if (!lock.deviceSecure()) {
+                Toast.makeText(this, getString(R.string.lock_need_device_lock), Toast.LENGTH_LONG).show()
+                return
+            }
+            lock.markFirstPrompt(true)
+            updateLockToggle()
+            Toast.makeText(this, getString(R.string.lock_enabled_toast), Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
         const val PREFS_NAME = "momdoc"
+        const val MAX_PHOTOS = 60
     }
 }

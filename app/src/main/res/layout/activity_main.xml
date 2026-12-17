@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg">
+
+<ScrollView
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -49,11 +54,29 @@
                 app:autoSizeTextType="uniform" />
         </LinearLayout>
 
+        <!-- v1.7.2: 지문 잠금 켜기/끄기 (첫 화면에서 언제든) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLockToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="10dp"
+            android:minHeight="44dp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:text="@string/lock_toggle_off"
+            android:textColor="@color/primary"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/primary_light"
+            app:cornerRadius="12dp" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOpenPdf"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="18dp"
             android:minHeight="96dp"
             android:paddingLeft="12dp"
             android:paddingRight="12dp"
@@ -162,6 +185,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_search_input"
+                android:drawableStart="@drawable/ic_magnify"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/ink_muted"
                 android:hint="@string/recent_search_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
@@ -195,3 +221,8 @@
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
+
+    <include
+        android:id="@+id/lockOverlay"
+        layout="@layout/view_lock_overlay" />
+</FrameLayout>

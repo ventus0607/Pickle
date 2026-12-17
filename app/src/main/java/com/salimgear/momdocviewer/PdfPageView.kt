@@ -12,6 +12,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -33,6 +34,9 @@ class PdfPageView(context: Context) : View(context) {
     interface Listener {
         fun onPenStrokeFinished(view: PdfPageView, stroke: PenStroke)
         fun onSelectionChanged(view: PdfPageView?, text: String?)
+        fun onStampPlaced(view: PdfPageView, placement: StampPlacement) {}
+        fun onStampSelected(view: PdfPageView) {}
+        fun onStampsChanged(view: PdfPageView) {}
     }
 
     var pageIndex: Int = 0
@@ -56,9 +60,30 @@ class PdfPageView(context: Context) : View(context) {
     var penColor: String = PenStrokeStore.DEFAULT_COLOR
     var penWidthNorm: Float = 0.0045f
 
+    /** v1.7.2: stamp placement mode — tap to place, drag to move, corner handle to resize. */
+    var stampMode: Boolean = false
+        set(value) {
+            field = value
+            stampDragMode = STAMP_NONE
+            tapPending = false
+            if (!value) clearStampSelection()
+            invalidate()
+        }
+    var activeStampId: String? = null
+
     private var bitmap: Bitmap? = null
     private val strokes = ArrayList<PenStroke>()
     private var activeStroke: PenStroke? = null
+
+    private val stampList = ArrayList<StampPlacement>()
+    private var stampImages: Map<String, Bitmap> = emptyMap()
+    private var selectedStampIndex = -1
+    private var stampDragMode = STAMP_NONE
+    private var dragOffsetX = 0f
+    private var dragOffsetY = 0f
+    private var tapPending = false
+    private var tapDownX = 0f
+    private var tapDownY = 0f
 
     private var searchRects: List<PdfRect> = emptyList()
     private var currentSearchRects: List<PdfRect> = emptyList()
@@ -108,6 +133,13 @@ class PdfPageView(context: Context) : View(context) {
         strokeWidth = 2.5f * density
         strokeCap = Paint.Cap.ROUND
     }
+    private val stampBitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val stampBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#0B57D0")
+        strokeWidth = 2f * density
+    }
+    private val stampHandleRadius = 11f * density
     private val path = Path()
     private val tmpRect = RectF()
 
@@ -119,7 +151,7 @@ class PdfPageView(context: Context) : View(context) {
         override fun onDown(e: MotionEvent): Boolean = true
 
         override fun onLongPress(e: MotionEvent) {
-            if (penMode) return
+            if (penMode || stampMode) return
             if (selectWordAt(e.x, e.y)) {
                 holdingSelection = true
                 parent?.requestDisallowInterceptTouchEvent(true)
@@ -127,7 +159,7 @@ class PdfPageView(context: Context) : View(context) {
         }
 
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-            if (penMode) return false
+            if (penMode || stampMode) return false
             if (selectionStart >= 0) {
                 clearSelection()
                 return true
@@ -146,6 +178,60 @@ class PdfPageView(context: Context) : View(context) {
         strokes.clear()
         strokes.addAll(list)
         invalidate()
+    }
+
+    // --- stamps (v1.7.2) -------------------------------------------------------------------
+
+    fun setStamps(list: List<StampPlacement>, images: Map<String, Bitmap>) {
+        stampList.clear()
+        stampList.addAll(list)
+        stampImages = images
+        if (selectedStampIndex >= stampList.size) selectedStampIndex = -1
+        invalidate()
+    }
+
+    fun setStampBitmaps(images: Map<String, Bitmap>) {
+        stampImages = images
+        invalidate()
+    }
+
+    fun placements(): List<StampPlacement> = stampList.toList()
+
+    fun clearStampSelection() {
+        if (selectedStampIndex != -1) {
+            selectedStampIndex = -1
+            invalidate()
+        }
+    }
+
+    fun hasStampSelection(): Boolean = selectedStampIndex in stampList.indices
+
+    fun removeLastPlacement(): Boolean {
+        if (stampList.isEmpty()) return false
+        stampList.removeAt(stampList.size - 1)
+        if (selectedStampIndex >= stampList.size) selectedStampIndex = -1
+        invalidate()
+        return true
+    }
+
+    fun deleteSelectedStamp(): Boolean {
+        val i = selectedStampIndex
+        if (i !in stampList.indices) return false
+        stampList.removeAt(i)
+        selectedStampIndex = -1
+        invalidate()
+        return true
+    }
+
+    fun scaleSelectedStamp(factor: Float): Boolean {
+        val i = selectedStampIndex
+        if (i !in stampList.indices) return false
+        val p = stampList[i]
+        val next = (p.width * factor).coerceIn(StampPlacement.MIN_WIDTH, StampPlacement.MAX_WIDTH)
+        if (next == p.width) return true
+        stampList[i] = p.copy(width = next)
+        invalidate()
+        return true
     }
 
     fun setSearchRects(all: List<PdfRect>, current: List<PdfRect>) {
@@ -219,6 +305,18 @@ class PdfPageView(context: Context) : View(context) {
         for (s in strokes) drawStroke(canvas, s, w, h)
         activeStroke?.let { drawStroke(canvas, it, w, h) }
 
+        // 도장·서명 (v1.7.2) — 페이지 위에 얹고 선택된 도장은 테두리와 크기 손잡이를 보여 준다
+        for ((i, p) in stampList.withIndex()) {
+            val stampBmp = stampImages[p.stampId] ?: continue
+            val r = stampRect(p, w, h) ?: continue
+            canvas.drawBitmap(stampBmp, null, r, stampBitmapPaint)
+            if (stampMode && i == selectedStampIndex) {
+                canvas.drawRect(r, stampBorderPaint)
+                canvas.drawCircle(r.right, r.bottom, stampHandleRadius, handlePaint)
+                canvas.drawCircle(r.right, r.bottom, stampHandleRadius, handleRingPaint)
+            }
+        }
+
         // 글자 선택 영역 + 양쪽 핸들
         val page = pageText
         if (page != null && hasSelection()) {
@@ -289,6 +387,10 @@ class PdfPageView(context: Context) : View(context) {
     // ---------------------------------------------------------------------------------------
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (stampMode) {
+            handleStampTouch(event)
+            return true
+        }
         if (penMode) {
             handlePenTouch(event)
             return true
@@ -462,6 +564,137 @@ class PdfPageView(context: Context) : View(context) {
         invalidate()
     }
 
+    // --- stamps (v1.7.2) -------------------------------------------------------------------
+
+    private fun stampRect(p: StampPlacement, w: Int, h: Int): RectF? {
+        val bmp = stampImages[p.stampId] ?: return null
+        if (bmp.width <= 0) return null
+        val wp = p.width * w
+        val hp = wp * bmp.height.toFloat() / bmp.width.toFloat()
+        val cx = p.cx * w
+        val cy = p.cy * h
+        return RectF(cx - wp / 2f, cy - hp / 2f, cx + wp / 2f, cy + hp / 2f)
+    }
+
+    private fun stampAspect(id: String): Float {
+        val bmp = stampImages[id] ?: return 1f
+        return if (bmp.width > 0) bmp.height.toFloat() / bmp.width.toFloat() else 1f
+    }
+
+    private fun hitStampIndex(px: Float, py: Float, w: Int, h: Int): Int {
+        val pad = 4f * density
+        for (i in stampList.indices.reversed()) {
+            val r = stampRect(stampList[i], w, h) ?: continue
+            if (px >= r.left - pad && px <= r.right + pad && py >= r.top - pad && py <= r.bottom + pad) return i
+        }
+        return -1
+    }
+
+    private fun handleStampTouch(event: MotionEvent) {
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                stampDragMode = STAMP_NONE
+                tapPending = false
+                val selected = selectedStampIndex
+                if (selected in stampList.indices) {
+                    val r = stampRect(stampList[selected], w, h)
+                    if (r != null && hypot((event.x - r.right).toDouble(), (event.y - r.bottom).toDouble()) <= handleHitSlop) {
+                        stampDragMode = STAMP_RESIZE
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        invalidate()
+                        return
+                    }
+                }
+                val hit = hitStampIndex(event.x, event.y, w, h)
+                if (hit >= 0) {
+                    selectedStampIndex = hit
+                    stampDragMode = STAMP_MOVE
+                    val p = stampList[hit]
+                    dragOffsetX = event.x - p.cx * w
+                    dragOffsetY = event.y - p.cy * h
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    listener?.onStampSelected(this)
+                    invalidate()
+                    return
+                }
+                if (selectedStampIndex != -1) {
+                    selectedStampIndex = -1
+                    invalidate()
+                }
+                // Empty spot: a quick tap places the active stamp; a drag scrolls the page.
+                tapPending = true
+                tapDownX = event.x
+                tapDownY = event.y
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (stampDragMode == STAMP_MOVE) {
+                    val i = selectedStampIndex
+                    if (i in stampList.indices) {
+                        val p = stampList[i]
+                        val nx = ((event.x - dragOffsetX) / w).coerceIn(0f, 1f)
+                        val ny = ((event.y - dragOffsetY) / h).coerceIn(0f, 1f)
+                        stampList[i] = p.copy(cx = nx, cy = ny)
+                        invalidate()
+                    }
+                    return
+                }
+                if (stampDragMode == STAMP_RESIZE) {
+                    val i = selectedStampIndex
+                    if (i in stampList.indices) {
+                        val p = stampList[i]
+                        val cx = p.cx * w
+                        val cy = p.cy * h
+                        val aspect = stampAspect(p.stampId).coerceAtLeast(0.05f)
+                        val newWidthPx = 2f * max(abs(event.x - cx), abs(event.y - cy) / aspect)
+                        val newWidth = (newWidthPx / w).coerceIn(StampPlacement.MIN_WIDTH, StampPlacement.MAX_WIDTH)
+                        stampList[i] = p.copy(width = newWidth)
+                        invalidate()
+                    }
+                    return
+                }
+                if (tapPending && hypot((event.x - tapDownX).toDouble(), (event.y - tapDownY).toDouble()) > touchSlop) {
+                    tapPending = false
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                if (stampDragMode == STAMP_MOVE || stampDragMode == STAMP_RESIZE) {
+                    stampDragMode = STAMP_NONE
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    listener?.onStampsChanged(this)
+                    return
+                }
+                if (tapPending) {
+                    tapPending = false
+                    placeStampAt(event.x, event.y)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (stampDragMode == STAMP_MOVE || stampDragMode == STAMP_RESIZE) {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                stampDragMode = STAMP_NONE
+                tapPending = false
+            }
+        }
+    }
+
+    private fun placeStampAt(px: Float, py: Float) {
+        val id = activeStampId ?: return
+        val bmp = stampImages[id] ?: return
+        if (bmp.width <= 0) return
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        val nx = (px / w).coerceIn(0f, 1f)
+        val ny = (py / h).coerceIn(0f, 1f)
+        val placement = StampPlacement(pageIndex, id, nx, ny, StampPlacement.DEFAULT_WIDTH)
+        stampList.add(placement)
+        selectedStampIndex = stampList.size - 1
+        invalidate()
+        listener?.onStampPlaced(this, placement)
+    }
+
     private fun parseColor(hex: String): Int {
         return try {
             Color.parseColor(hex)
@@ -474,5 +707,8 @@ class PdfPageView(context: Context) : View(context) {
         private const val HANDLE_NONE = 0
         private const val HANDLE_START = 1
         private const val HANDLE_END = 2
+        private const val STAMP_NONE = 0
+        private const val STAMP_MOVE = 1
+        private const val STAMP_RESIZE = 2
     }
 }

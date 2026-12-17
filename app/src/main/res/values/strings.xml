@@ -11,7 +11,7 @@
     <!-- 첫 화면: 최근에 본 문서 목록 -->
     <string name="recent_section_title">🕘 최근에 본 문서</string>
     <string name="recent_section_hint">누르면 바로 열려요 · ⭐는 맨 위에 고정 · ✕는 목록에서 지우기</string>
-    <string name="recent_search_hint">🔎 파일 이름으로 찾기</string>
+    <string name="recent_search_hint">파일 이름으로 찾기</string>
     <string name="recent_search_empty">‘%1$s’와 맞는 문서가 없어요.</string>
     <string name="recent_search_empty_default">맞는 문서가 없어요.</string>
     <string name="recent_delete_desc">최근 목록에서 지우기</string>
@@ -25,8 +25,8 @@
 
     <!-- 문서 보기 화면 -->
     <string name="back">← 돌아가기</string>
-    <string name="zoom_in">🔍 더 크게</string>
-    <string name="zoom_out">🔍 작게</string>
+    <string name="zoom_in">더 크게</string>
+    <string name="zoom_out">작게</string>
     <string name="open_another">다른 문서</string>
     <string name="page_label">%1$d쪽</string>
     <string name="page_links_title">이 쪽의 링크를 누르면 열려요</string>
@@ -50,6 +50,7 @@
     <string name="share">공유</string>
     <string name="print">인쇄</string>
     <string name="search_hint">찾을 글자</string>
+    <string name="magnify_desc">돋보기</string>
     <string name="search_prev">◀ 이전</string>
     <string name="search_next">다음 ▶</string>
     <string name="search_close">닫기</string>
@@ -118,7 +119,7 @@
     <!-- 보기 설정(눈 편한 읽기 모드) -->
     <string name="view_settings_short">🌙 보기 설정</string>
     <string name="view_settings">보기 설정</string>
-    <string name="view_settings_pdf_body">PDF는 문서 자체의 색을 그대로 보여 줘요.\n글자는 아래 ‘🔍 더 크게 / 작게’ 버튼으로 조절할 수 있어요.</string>
+    <string name="view_settings_pdf_body">PDF는 문서 자체의 색을 그대로 보여 줘요.\n글자는 아래 ‘더 크게 / 작게’ 버튼으로 조절할 수 있어요.</string>
     <string name="view_settings_unavailable">이 화면에서는 보기 설정을 바꿀 수 없어요.</string>
     <string name="font_bigger">글자 크게</string>
     <string name="font_smaller">글자 작게</string>
@@ -180,4 +181,68 @@
     <string name="title_edit_cancel">취소</string>
     <string name="title_renamed">문서 이름을 바꿨어요.</string>
     <string name="title_reset_done">원래 파일 이름으로 되돌렸어요.</string>
+
+    <!-- v1.7.2: 사진 여러 장 → PDF (순서 · 90도 회전) -->
+    <string name="photo_order_title">사진 순서 · 회전</string>
+    <string name="photo_order_hint">사진이 PDF에 들어가는 순서예요. 위·아래로 순서를 바꾸고, 90° 회전을 눌러 사진을 돌려 보세요. 한 장이 A4 한 쪽에 들어갑니다.</string>
+    <string name="photo_order_number">%1$d</string>
+    <string name="photo_order_item_label">사진 %1$d</string>
+    <string name="photo_order_up">위로</string>
+    <string name="photo_order_down">아래로</string>
+    <string name="photo_order_rotate">90° 회전</string>
+    <string name="photo_order_remove">빼기</string>
+    <string name="photo_order_count">사진 %1$d장 · 한 장씩 A4 한 쪽에 담겨요</string>
+    <string name="photo_order_make">PDF 만들기</string>
+    <string name="photo_order_make_count">PDF 만들기 (%1$d장)</string>
+    <string name="photo_order_empty">남은 사진이 없어요. 사진을 다시 골라 주세요.</string>
+    <string name="photos_pick_failed">사진 선택 화면을 열지 못했어요.</string>
+
+    <!-- v1.7.2: 도장·서명 -->
+    <string name="stamp_button">도장/서명</string>
+    <string name="stamp_pdf_only">PDF 문서에서만 도장·서명을 붙일 수 있어요.</string>
+    <string name="stamp_chooser_title">어떤 도장·서명을 붙일까요?</string>
+    <string name="stamp_new">새 도장·서명 만들기</string>
+    <string name="stamp_delete_menu">도장 지우기</string>
+    <string name="stamp_delete_title">저장된 도장·서명을 지울까요?</string>
+    <string name="stamp_delete_confirm">지우기</string>
+    <string name="stamp_deleted">도장을 지웠어요.</string>
+    <string name="stamp_none_saved">저장된 도장·서명이 없어요.</string>
+    <string name="stamp_create_title">도장·서명 만들기</string>
+    <string name="stamp_from_gallery">갤러리 사진으로 만들기 (흰 배경은 투명하게)</string>
+    <string name="stamp_draw_signature">손가락으로 서명 그리기</string>
+    <string name="stamp_name_prefix">도장</string>
+    <string name="signature_name_prefix">서명</string>
+    <string name="stamp_saved">‘%1$s’을(를) 저장했어요. 이제 PDF 위에 붙일 수 있어요.</string>
+    <string name="stamp_save_failed">도장·서명을 저장하지 못했어요. 다른 사진으로 다시 시도해 주세요.</string>
+    <string name="stamp_selected_label">도장: %1$s</string>
+    <string name="stamp_mode_on">PDF에서 도장을 붙일 곳을 한 번 눌러 주세요. 끌어서 옮기고, 모서리를 끌어 크기를 바꿔요.</string>
+    <string name="stamp_bigger">크게</string>
+    <string name="stamp_smaller">작게</string>
+    <string name="stamp_delete">선택 지우기</string>
+    <string name="stamp_undo">되돌리기</string>
+    <string name="stamp_done">완료</string>
+    <string name="stamp_select_first">먼저 PDF 위의 도장을 눌러 선택해 주세요.</string>
+    <string name="stamp_undo_empty">되돌릴 도장이 없어요.</string>
+    <string name="signature_title">손가락으로 서명해 주세요</string>
+    <string name="signature_clear">다시 쓰기</string>
+    <string name="signature_save">저장</string>
+    <string name="signature_empty">서명을 먼저 그려 주세요.</string>
+
+    <!-- v1.7.2: 지문 잠금 -->
+    <string name="lock_title">새빛 뷰어 잠금</string>
+    <string name="lock_subtitle">지문 또는 화면 잠금으로 열어 주세요</string>
+    <string name="lock_body">지문 또는 화면 잠금으로 열어 주세요.\n재직증명서처럼 개인정보가 들어 있는 문서를 보호해요.</string>
+    <string name="lock_retry">잠금을 풀지 못했어요.\n아래 버튼을 눌러 다시 시도해 주세요.</string>
+    <string name="lock_unlock">잠금 풀기</string>
+    <string name="lock_first_title">지문 잠금을 켜시겠어요?</string>
+    <string name="lock_first_body">재직증명서·잔액증명서처럼 개인정보가 들어 있는 문서를 보호해요.\n\n켜 두면 앱을 열 때마다 지문이나 화면 잠금으로 먼저 확인해요. 나중에 첫 화면에서 언제든 끄고 켤 수 있어요.</string>
+    <string name="lock_first_enable">지문 잠금 켜기</string>
+    <string name="lock_first_skip">사용 안 함</string>
+    <string name="lock_enabled_toast">지문 잠금을 켰어요. 앱을 열 때 지문이나 화면 잠금으로 풀어요.</string>
+    <string name="lock_disabled_toast">지문 잠금을 껐어요.</string>
+    <string name="lock_need_device_lock">폰에 먼저 화면 잠금(지문·PIN·비밀번호)을 설정해 주세요.</string>
+    <string name="lock_toggle_off">지문 잠금: 꺼짐</string>
+    <string name="lock_toggle_on">지문 잠금: 켜짐</string>
+    <string name="lock_auth_to_disable">지문 잠금을 끄려면 본인 확인을 해 주세요.</string>
+    <string name="cancel">취소</string>
 </resources>

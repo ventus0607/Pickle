@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -45,6 +46,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import com.google.android.material.button.MaterialButton
 import org.json.JSONTokener
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -74,6 +76,10 @@ class DocumentActivity : AppCompatActivity() {
     private lateinit var tvSearchStatus: TextView
     private lateinit var zipScroll: ScrollView
     private lateinit var zipList: LinearLayout
+    private lateinit var stampBar: LinearLayout
+    private lateinit var tvStampLabel: TextView
+    private lateinit var lockOverlay: View
+    private lateinit var lock: AppLockController
 
     private val worker = Executors.newSingleThreadExecutor()
     private val pageBitmaps = ArrayList<Bitmap>()
@@ -103,6 +109,15 @@ class DocumentActivity : AppCompatActivity() {
 
     private val notes by lazy { DocNotesStore(filesDir) }
     private val penStore by lazy { PenStrokeStore(filesDir) }
+    private val stampStore by lazy { StampStore(filesDir) }
+    private val stampPlacementStore by lazy { StampPlacementStore(filesDir) }
+
+    // v1.7.2 stamp / signature placement state
+    private var stampMode = false
+    private var activeStampId: String? = null
+    private var lastStampPage = -1
+    @Volatile private var stampBitmaps: Map<String, Bitmap> = emptyMap()
+    private var pendingStampAction: (() -> Unit)? = null
 
     // Search state
     private var searchOpen = false
@@ -127,6 +142,15 @@ class DocumentActivity : AppCompatActivity() {
             val uri = result.data?.data ?: return@registerForActivityResult
             openDocument(uri, "문서")
         }
+    }
+
+    // v1.7.2: 갤러리에서 도장·서명 사진 고르기
+    private val stampPickLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val uri = result.data?.data ?: return@registerForActivityResult
+        importStampFromUri(uri)
     }
 
     private val savePdfLauncher = registerForActivityResult(
@@ -178,6 +202,12 @@ class DocumentActivity : AppCompatActivity() {
         tvSearchStatus = findViewById(R.id.tvSearchStatus)
         zipScroll = findViewById(R.id.zipScroll)
         zipList = findViewById(R.id.zipList)
+        stampBar = findViewById(R.id.stampBar)
+        tvStampLabel = findViewById(R.id.tvStampLabel)
+        lockOverlay = findViewById(R.id.lockOverlay)
+
+        // v1.7.2: 지문 잠금 — 문서 화면도 잠금이 켜져 있으면 지문/화면 잠금을 먼저 묻는다.
+        lock = AppLockController(this, lockOverlay)
 
         val btnBack: MaterialButton = findViewById(R.id.btnBack)
         val btnOpenAnother: MaterialButton = findViewById(R.id.btnOpenAnother)
@@ -194,6 +224,12 @@ class DocumentActivity : AppCompatActivity() {
         val btnPenDone: MaterialButton = findViewById(R.id.btnPenDone)
         val btnPenUndo: MaterialButton = findViewById(R.id.btnPenUndo)
         val btnPenClear: MaterialButton = findViewById(R.id.btnPenClear)
+        val btnStamp: MaterialButton = findViewById(R.id.btnStamp)
+        val btnStampDone: MaterialButton = findViewById(R.id.btnStampDone)
+        val btnStampBigger: MaterialButton = findViewById(R.id.btnStampBigger)
+        val btnStampSmaller: MaterialButton = findViewById(R.id.btnStampSmaller)
+        val btnStampDelete: MaterialButton = findViewById(R.id.btnStampDelete)
+        val btnStampUndo: MaterialButton = findViewById(R.id.btnStampUndo)
 
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         theme = DocTheme.fromName(prefs.getString(PREF_THEME, null))
@@ -223,6 +259,13 @@ class DocumentActivity : AppCompatActivity() {
         btnPenBlack.setOnClickListener { setPenColor(PEN_COLORS[2]) }
         btnSelectionCopy.setOnClickListener { copyPdfSelection() }
         btnSelectionCancel.setOnClickListener { clearPdfSelection() }
+        // v1.7.2: 도장·서명
+        btnStamp.setOnClickListener { onStampButton() }
+        btnStampDone.setOnClickListener { setStampMode(false) }
+        btnStampBigger.setOnClickListener { scaleSelectedStamp(1.2f) }
+        btnStampSmaller.setOnClickListener { scaleSelectedStamp(1f / 1.2f) }
+        btnStampDelete.setOnClickListener { deleteSelectedStamp() }
+        btnStampUndo.setOnClickListener { undoLastStamp() }
         etSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 startSearch(etSearch.text.toString())
@@ -240,6 +283,11 @@ class DocumentActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::lock.isInitialized) lock.onStart()
     }
 
     override fun onDestroy() {
@@ -319,6 +367,7 @@ class DocumentActivity : AppCompatActivity() {
 
         // A new document starts with a clean search bar and no cached PDF text.
         setPenMode(false)
+        resetStampStateForNewDoc()
         clearSearchState()
         clearPdfSelection()
         pdfLayouts = null
@@ -468,10 +517,13 @@ class DocumentActivity : AppCompatActivity() {
                 } catch (_: Throwable) {
                     emptyList()
                 }
+                // v1.7.2: saved stamp/signature bitmaps for drawing placements on the pages
+                val loadedStamps = loadAllStampBitmaps()
                 pdfPfd = pfd
                 pdfDocument = renderer
                 pdfLinks = links
                 pdfLayouts = layouts
+                stampBitmaps = loadedStamps
                 opened = true
                 renderPdfPages(token)
             } catch (t: Throwable) {
@@ -659,6 +711,11 @@ class DocumentActivity : AppCompatActivity() {
         } catch (_: Exception) {
             emptyList()
         }
+        val allStampPlacements = try {
+            stampPlacementStore.placements(docKey)
+        } catch (_: Exception) {
+            emptyList()
+        }
 
         for (rp in pages) {
             pageBitmaps.add(rp.bitmap)
@@ -686,6 +743,9 @@ class DocumentActivity : AppCompatActivity() {
                 penColor = this@DocumentActivity.penColor
                 penWidthNorm = PDF_PEN_WIDTHS[penWidthIndex]
                 setStrokes(allStrokes.filter { it.page == rp.index })
+                setStamps(allStampPlacements.filter { it.page == rp.index }, stampBitmaps)
+                stampMode = this@DocumentActivity.stampMode
+                activeStampId = this@DocumentActivity.activeStampId
                 contentDescription = getString(R.string.page_label, rp.index + 1)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -703,6 +763,20 @@ class DocumentActivity : AppCompatActivity() {
 
                     override fun onSelectionChanged(view: PdfPageView?, text: String?) {
                         onPdfSelectionChanged(view, text)
+                    }
+
+                    override fun onStampPlaced(view: PdfPageView, placement: StampPlacement) {
+                        clearOtherStampSelections(view)
+                        lastStampPage = view.pageIndex
+                        persistStampPlacements()
+                    }
+
+                    override fun onStampSelected(view: PdfPageView) {
+                        clearOtherStampSelections(view)
+                    }
+
+                    override fun onStampsChanged(view: PdfPageView) {
+                        persistStampPlacements()
                     }
                 }
             }
@@ -1137,6 +1211,7 @@ class DocumentActivity : AppCompatActivity() {
     }
 
     private fun setPenMode(on: Boolean) {
+        if (on && stampMode) stopStampModeWithoutBars()
         penMode = on
         if (on) {
             clearPdfSelection()
@@ -1368,9 +1443,11 @@ class DocumentActivity : AppCompatActivity() {
     private fun exportPdf() {
         if (currentType == DocType.PDF) {
             // v1.7: PDF에 펜 표시가 있으면 펜을 그린 사본을 PDF로 내보낸다.
+            // v1.7.2: 도장·서명도 함께 구워 넣는다.
             val strokes = readStrokes()
+            val stamps = currentStampPlacements()
             val source = currentLocalFile?.takeIf { it.isFile && it.length() > 0 }
-            if (strokes.isEmpty()) {
+            if (strokes.isEmpty() && stamps.isEmpty()) {
                 toast(getString(R.string.pdf_already))
                 return
             }
@@ -1384,7 +1461,7 @@ class DocumentActivity : AppCompatActivity() {
                     LocalFileCache.exportsDir(this),
                     LocalFileCache.sanitize(baseNameOf(currentDocName)) + ".pdf"
                 )
-                val annotated = PdfStrokeAnnotator.annotate(source, strokesByPage(strokes), out)
+                val annotated = annotatePdf(source, strokes, stamps, out)
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     loadingBox.visibility = View.GONE
@@ -1428,6 +1505,47 @@ class DocumentActivity : AppCompatActivity() {
     } catch (_: Exception) {
         emptyList()
     }
+
+    /** v1.7.2: places currently drawn on the page views (or saved ones) so exports never lag. */
+    private fun currentStampPlacements(): List<StampPlacement> {
+        if (currentType == DocType.PDF && pageViews.isNotEmpty()) {
+            val out = ArrayList<StampPlacement>()
+            for (page in pageViews.keys.sorted()) {
+                out.addAll(pageViews[page]?.placements().orEmpty())
+            }
+            return out
+        }
+        return try {
+            stampPlacementStore.placements(currentRecordKey)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun stampsByPage(stamps: List<StampPlacement>): List<List<StampPlacement>> {
+        if (stamps.isEmpty()) return emptyList()
+        val maxPage = stamps.maxOf { it.page }
+        if (maxPage < 0) return emptyList()
+        val out = ArrayList<MutableList<StampPlacement>>(maxPage + 1)
+        for (i in 0..maxPage) out.add(ArrayList())
+        for (s in stamps) {
+            if (s.page in 0..maxPage) out[s.page].add(s)
+        }
+        return out
+    }
+
+    private fun annotatePdf(
+        source: File,
+        strokes: List<PenStroke>,
+        stamps: List<StampPlacement>,
+        out: File
+    ): File? = PdfStrokeAnnotator.annotate(
+        source,
+        strokesByPage(strokes),
+        out,
+        stampsByPage(stamps),
+        File(filesDir, StampStore.DIR_NAME)
+    )
 
     /** Groups PDF strokes (page >= 0) into a list indexed by 0-based page number. */
     private fun strokesByPage(strokes: List<PenStroke>): List<List<PenStroke>> {
@@ -1994,12 +2112,14 @@ class DocumentActivity : AppCompatActivity() {
             return
         }
         // v1.7: PDF에 펜 표시가 있으면 펜을 그린 사본을 만들어 공유한다.
+        // v1.7.2: 도장·서명도 함께 구워 넣는다.
         if (currentType == DocType.PDF) {
             val strokes = readStrokes()
-            if (strokes.isNotEmpty()) {
+            val stamps = currentStampPlacements()
+            if (strokes.isNotEmpty() || stamps.isNotEmpty()) {
                 worker.execute {
                     val out = File(File(cacheDir, "annotated").apply { mkdirs() }, "share_" + System.nanoTime() + ".pdf")
-                    val annotated = PdfStrokeAnnotator.annotate(local, strokesByPage(strokes), out)
+                    val annotated = annotatePdf(local, strokes, stamps, out)
                     runOnUiThread {
                         if (isDestroyed) return@runOnUiThread
                         if (annotated != null) shareFile(annotated) else shareOriginalCopy(local)
@@ -2074,12 +2194,13 @@ class DocumentActivity : AppCompatActivity() {
             toast(getString(R.string.print_failed))
             return
         }
-        // v1.7: 펜 표시가 있으면 인쇄에도 펜을 그린 사본을 쓴다.
+        // v1.7: 펜 표시가 있으면 인쇄에도 펜을 그린 사본을 쓴다. (v1.7.2: 도장·서명 포함)
         val strokes = readStrokes()
-        if (strokes.isNotEmpty()) {
+        val stamps = currentStampPlacements()
+        if (strokes.isNotEmpty() || stamps.isNotEmpty()) {
             worker.execute {
                 val out = File(File(cacheDir, "annotated").apply { mkdirs() }, "print_" + System.nanoTime() + ".pdf")
-                val annotated = PdfStrokeAnnotator.annotate(file, strokesByPage(strokes), out)
+                val annotated = annotatePdf(file, strokes, stamps, out)
                 runOnUiThread {
                     if (!isDestroyed) printPdfFile(annotated ?: file)
                 }
@@ -2138,6 +2259,458 @@ class DocumentActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------------------------
+    // v1.7.2: 도장·서명 — 등록(갤러리 사진 / 손가락 서명), PDF 위에 붙이기, 이동·크기·삭제
+    // ---------------------------------------------------------------------------------------
+
+    private fun onStampButton() {
+        if (stampMode) {
+            setStampMode(false)
+            return
+        }
+        if (currentType != DocType.PDF || pdfZoom.visibility != View.VISIBLE) {
+            toast(getString(R.string.stamp_pdf_only))
+            return
+        }
+        showStampChooser()
+    }
+
+    private fun showStampChooser() {
+        val stamps = try {
+            stampStore.list()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (stamps.isEmpty()) {
+            showStampCreateDialog()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.stamp_chooser_title)
+            .setItems(stamps.map { it.name }.toTypedArray()) { _, which ->
+                val chosen = stamps[which]
+                refreshStampBitmapsThen {
+                    if (stampBitmaps.containsKey(chosen.id)) {
+                        enterStampMode(chosen)
+                    } else {
+                        toast(getString(R.string.stamp_save_failed))
+                    }
+                }
+            }
+            .setPositiveButton(R.string.stamp_new) { _, _ -> showStampCreateDialog() }
+            .setNeutralButton(R.string.stamp_delete_menu) { _, _ -> showStampDeleteDialog(stamps) }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showStampDeleteDialog(stamps: List<Stamp>) {
+        if (stamps.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.stamp_delete_title)
+            .setItems(stamps.map { it.name }.toTypedArray()) { _, which ->
+                val target = stamps[which]
+                val ok = try {
+                    stampStore.delete(target.id)
+                } catch (_: Exception) {
+                    false
+                }
+                if (ok) {
+                    toast(getString(R.string.stamp_deleted))
+                    refreshStampBitmapsThen {
+                        if (activeStampId == target.id) setStampMode(false)
+                    }
+                }
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showStampCreateDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.stamp_create_title)
+            .setItems(
+                arrayOf(
+                    getString(R.string.stamp_from_gallery),
+                    getString(R.string.stamp_draw_signature)
+                )
+            ) { _, which ->
+                if (which == 0) launchStampGalleryPicker() else showSignatureDialog()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun launchStampGalleryPicker() {
+        try {
+            stampPickLauncher.launch(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg", "image/jpg", "image/webp"))
+                }
+            )
+        } catch (_: Exception) {
+            try {
+                stampPickLauncher.launch(
+                    Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                    }
+                )
+            } catch (_: Exception) {
+                toast(getString(R.string.photos_pick_failed))
+            }
+        }
+    }
+
+    /** Turns a picked gallery photo into a transparent-background stamp PNG and saves it. */
+    private fun importStampFromUri(uri: Uri) {
+        worker.execute {
+            var added: Stamp? = null
+            try {
+                val decoded = ImagesToPdf.loadBitmap(applicationContext, uri, 900)
+                if (decoded != null) {
+                    val cleaned = processStampBitmap(decoded)
+                    if (hasVisibleInk(cleaned)) {
+                        val bytes = ByteArrayOutputStream().use { out ->
+                            cleaned.compress(Bitmap.CompressFormat.PNG, 100, out)
+                            out.toByteArray()
+                        }
+                        added = stampStore.add(nextStampName(getString(R.string.stamp_name_prefix)), bytes)
+                    }
+                    try {
+                        if (cleaned !== decoded) cleaned.recycle()
+                    } catch (_: Exception) {
+                    }
+                    try {
+                        decoded.recycle()
+                    } catch (_: Exception) {
+                    }
+                }
+            } catch (_: Throwable) {
+                added = null
+            }
+            finishStampCreation(added)
+        }
+    }
+
+    private fun showSignatureDialog() {
+        val pad = SignaturePadView(this)
+        val container = FrameLayout(this).apply {
+            setPadding(dp(16), dp(8), dp(16), 0)
+        }
+        container.addView(
+            pad,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280))
+        )
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.signature_title)
+            .setView(container)
+            .setPositiveButton(R.string.signature_save, null)
+            .setNeutralButton(R.string.signature_clear, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { pad.clear() }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!pad.hasInk()) {
+                    toast(getString(R.string.signature_empty))
+                    return@setOnClickListener
+                }
+                val bmp = pad.renderSignature(600)
+                dialog.dismiss()
+                if (bmp == null) {
+                    toast(getString(R.string.stamp_save_failed))
+                    return@setOnClickListener
+                }
+                saveSignatureStamp(bmp)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun saveSignatureStamp(bitmap: Bitmap) {
+        worker.execute {
+            var added: Stamp? = null
+            try {
+                val cropped = cropTransparent(bitmap)
+                val bytes = ByteArrayOutputStream().use { out ->
+                    cropped.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    out.toByteArray()
+                }
+                added = stampStore.add(nextStampName(getString(R.string.signature_name_prefix)), bytes)
+                try {
+                    if (cropped !== bitmap) cropped.recycle()
+                } catch (_: Exception) {
+                }
+                try {
+                    bitmap.recycle()
+                } catch (_: Exception) {
+                }
+            } catch (_: Throwable) {
+                added = null
+            }
+            finishStampCreation(added)
+        }
+    }
+
+    private fun finishStampCreation(stamp: Stamp?) {
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            if (stamp == null) {
+                toast(getString(R.string.stamp_save_failed))
+                return@runOnUiThread
+            }
+            toast(getString(R.string.stamp_saved, stamp.name))
+            refreshStampBitmapsThen {
+                if (currentType == DocType.PDF && pdfZoom.visibility == View.VISIBLE) enterStampMode(stamp)
+            }
+        }
+    }
+
+    /** Must run on [worker]. Next free "도장 N" / "서명 N" name. */
+    private fun nextStampName(prefix: String): String {
+        val count = try {
+            stampStore.list().count { it.name.startsWith(prefix) }
+        } catch (_: Exception) {
+            0
+        }
+        return "$prefix ${count + 1}"
+    }
+
+    /** Removes the white paper background and trims empty margins (runs on [worker]). */
+    private fun processStampBitmap(src: Bitmap): Bitmap {
+        val work = if (src.isMutable && src.config == Bitmap.Config.ARGB_8888) src
+        else (src.copy(Bitmap.Config.ARGB_8888, true) ?: src)
+        val w = work.width
+        val h = work.height
+        val pixels = IntArray(w * h)
+        work.getPixels(pixels, 0, w, 0, 0, w, h)
+        val cleaned = StampImage.removeNearWhite(pixels)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(cleaned, 0, w, 0, 0, w, h)
+        return cropTransparent(out)
+    }
+
+    private fun hasVisibleInk(bmp: Bitmap): Boolean {
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= 0 || h <= 0) return false
+        val steps = 12
+        for (i in 0 until steps) {
+            val y = ((h - 1) * i / (steps - 1)).coerceAtLeast(0)
+            for (j in 0 until steps) {
+                val x = ((w - 1) * j / (steps - 1)).coerceAtLeast(0)
+                if (((bmp.getPixel(x, y) ushr 24) and 0xFF) > 24) return true
+            }
+        }
+        return false
+    }
+
+    private fun cropTransparent(src: Bitmap, pad: Int = 2): Bitmap {
+        val w = src.width
+        val h = src.height
+        if (w <= 0 || h <= 0) return src
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        var minX = w
+        var minY = h
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                if (((px[y * w + x] ushr 24) and 0xFF) > 8) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) return src
+        val l = (minX - pad).coerceAtLeast(0)
+        val t = (minY - pad).coerceAtLeast(0)
+        val r = (maxX + pad + 1).coerceAtMost(w)
+        val b = (maxY + pad + 1).coerceAtMost(h)
+        return try {
+            Bitmap.createBitmap(src, l, t, r - l, b - t)
+        } catch (_: Exception) {
+            src
+        }
+    }
+
+    /** Runs on [worker]. Decodes all saved stamps at a modest size for on-screen drawing. */
+    private fun loadAllStampBitmaps(): Map<String, Bitmap> {
+        val out = HashMap<String, Bitmap>()
+        val stamps = try {
+            stampStore.list()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        for (s in stamps) {
+            val f = stampStore.file(s.id) ?: continue
+            val bmp = decodeScaledBitmap(f, 520) ?: continue
+            out[s.id] = bmp
+        }
+        return out
+    }
+
+    private fun decodeScaledBitmap(file: File, maxDim: Int): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) {
+                sample *= 2
+            }
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Reloads stamp images on [worker], then hands the new map to the page views on the UI thread. */
+    private fun refreshStampBitmapsThen(onReady: () -> Unit) {
+        worker.execute {
+            val map = loadAllStampBitmaps()
+            runOnUiThread {
+                if (isDestroyed) {
+                    for (b in map.values) {
+                        try {
+                            b.recycle()
+                        } catch (_: Exception) {
+                        }
+                    }
+                    return@runOnUiThread
+                }
+                val old = stampBitmaps
+                stampBitmaps = map
+                for (v in pageViews.values) v.setStampBitmaps(map)
+                for (b in old.values) {
+                    if (!map.containsValue(b)) {
+                        try {
+                            b.recycle()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                onReady()
+            }
+        }
+    }
+
+    private fun enterStampMode(stamp: Stamp) {
+        if (currentType != DocType.PDF || pdfZoom.visibility != View.VISIBLE) return
+        if (penMode) setPenMode(false)
+        if (searchOpen) hideSearchBar(clearWeb = true)
+        clearPdfSelection()
+        stampMode = true
+        activeStampId = stamp.id
+        bottomBar.visibility = View.GONE
+        stampBar.visibility = View.VISIBLE
+        tvStampLabel.text = getString(R.string.stamp_selected_label, stamp.name)
+        for (v in pageViews.values) {
+            v.activeStampId = stamp.id
+            v.stampMode = true
+            v.setStampBitmaps(stampBitmaps)
+        }
+        toast(getString(R.string.stamp_mode_on))
+    }
+
+    private fun setStampMode(on: Boolean) {
+        if (on) return
+        val was = stampMode
+        stampMode = false
+        activeStampId = null
+        stampBar.visibility = View.GONE
+        for (v in pageViews.values) v.stampMode = false
+        val docView = currentType != DocType.UNKNOWN && currentType != DocType.ZIP &&
+            currentType != DocType.HWP_LEGACY
+        if (docView && !penMode) bottomBar.visibility = View.VISIBLE
+        if (was) persistStampPlacements()
+    }
+
+    private fun stopStampModeWithoutBars() {
+        if (!stampMode) return
+        stampMode = false
+        activeStampId = null
+        stampBar.visibility = View.GONE
+        for (v in pageViews.values) v.stampMode = false
+        persistStampPlacements()
+    }
+
+    private fun resetStampStateForNewDoc() {
+        stampMode = false
+        activeStampId = null
+        lastStampPage = -1
+        pendingStampAction = null
+        try {
+            stampBar.visibility = View.GONE
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun persistStampPlacements() {
+        val key = currentRecordKey
+        val all = currentStampPlacements()
+        worker.execute {
+            try {
+                stampPlacementStore.replace(key, all)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun clearOtherStampSelections(keep: PdfPageView?) {
+        for (v in pageViews.values) {
+            if (v !== keep) v.clearStampSelection()
+        }
+    }
+
+    private fun scaleSelectedStamp(factor: Float) {
+        var scaled = false
+        for (v in pageViews.values) {
+            if (v.scaleSelectedStamp(factor)) scaled = true
+        }
+        if (!scaled) {
+            toast(getString(R.string.stamp_select_first))
+            return
+        }
+        persistStampPlacements()
+    }
+
+    private fun deleteSelectedStamp() {
+        var removed = false
+        for (v in pageViews.values) {
+            if (v.deleteSelectedStamp()) removed = true
+        }
+        if (!removed) {
+            toast(getString(R.string.stamp_select_first))
+            return
+        }
+        persistStampPlacements()
+    }
+
+    private fun undoLastStamp() {
+        val order = ArrayList<Int>()
+        if (lastStampPage in pageViews) order.add(lastStampPage)
+        order.addAll(pageViews.keys.sortedDescending().filter { it != lastStampPage })
+        for (page in order) {
+            val v = pageViews[page] ?: continue
+            if (v.removeLastPlacement()) {
+                lastStampPage = page
+                persistStampPlacements()
+                return
+            }
+        }
+        toast(getString(R.string.stamp_undo_empty))
+    }
+
+    // ---------------------------------------------------------------------------------------
 
     private fun showLoading(text: String) {
         tvLoading.text = text
@@ -2151,6 +2724,7 @@ class DocumentActivity : AppCompatActivity() {
         loadingBox.visibility = View.GONE
         bottomBar.visibility = View.GONE
         penBar.visibility = View.GONE
+        stampBar.visibility = View.GONE
         selectionBar.visibility = View.GONE
         clearSearchState()
         tvMessage.text = text

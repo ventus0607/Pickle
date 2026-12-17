@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v1.7.2: 선택형 지문/화면 잠금 -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-feature
+        android:name="android.hardware.fingerprint"
+        android:required="false" />
 
     <application
         android:name=".App"
@@ -20,6 +26,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- v1.7.2: 사진 여러 장 → PDF 순서 · 90도 회전 화면 -->
+        <activity
+            android:name=".PhotoOrderActivity"
+            android:exported="false"
+            android:label="@string/photo_order_title" />
 
         <activity
             android:name=".DocumentActivity"
