@@ -9,7 +9,7 @@
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [MomDocViewer-v1.1-debug.apk](https://github.com/ventus0607/Pickle/releases/download/v1.1/MomDocViewer-v1.1-debug.apk)
+- 최신 APK: [MomDocViewer-v1.1.apk](https://github.com/ventus0607/Pickle/releases/download/v1.1/MomDocViewer-v1.1.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
 - v1.1은 v1.0과 **같은 서명 키**로 빌드되어, v1.0이 설치된 폰에 덮어쓰기 업데이트할 수 있습니다.
@@ -91,7 +91,7 @@ MOMDOC_EXTERNAL_HWP=/path/to/real.hwp ./gradlew testDebugUnitTest --rerun-tasks
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `MomDocViewer-v1.1-debug.apk` 파일을 어머님 휴대폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `MomDocViewer-v1.1.apk` 파일을 어머님 휴대폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - v1.0이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
 3. 홈 화면의 **어머님 문서 보기** 아이콘을 누르면 큰 버튼들이 보입니다.
