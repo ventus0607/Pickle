@@ -35,7 +35,7 @@
 - 요구 사항: Android 7.0 (API 24) 이상 · 타깃 Android 14 (API 34)
 - 서명: 고정 키 `keystore/saebit-viewer.jks` (SHA-256 `1da04dc39423c4bfca62dc2e9690cbd4a6a8206725a99267e27a00b876ccce2b`)
 - 빌드 검증: `./gradlew clean assembleDebug testDebugUnitTest` 통과 (단위 테스트 95개, 실패 0)
-- 크기 15,907,848 바이트 · SHA-256 `ad1e036062a3b174d9b034fc016626556dfec99523a7bf51e8085ddc8fbe098e`
+- 크기 15,907,900 바이트 · SHA-256 `dd3838733904cf34c61d594f8b4f33844818e8fbe969c61df7e2414392897198`
 
 ## 설치 방법
 

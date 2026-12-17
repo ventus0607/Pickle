@@ -1140,7 +1140,7 @@ class DocumentActivity : AppCompatActivity() {
         penMode = on
         if (on) {
             clearPdfSelection()
-            if (searchOpen) hideSearchBar(clearWeb = false)
+            if (searchOpen) hideSearchBar(clearWeb = true)
         }
         penBar.visibility = if (on) View.VISIBLE else View.GONE
         // 펜 모드일 때는 하단 도구줄을 접어 그릴 공간을 넓힌다 (완료는 펜 도구에 있음).
