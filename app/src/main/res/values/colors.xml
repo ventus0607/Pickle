@@ -12,7 +12,18 @@
     <color name="warn_bg">#FFF4D6</color>
     <color name="warn_ink">#4A3200</color>
     <color name="border">#C8CDD5</color>
+    <color name="border_light">#E3E7ED</color>
     <color name="white">#FFFFFF</color>
+    <!-- 최근 문서 뱃지 -->
+    <color name="badge_pdf_bg">#FDE7E7</color>
+    <color name="badge_pdf_ink">#B3261E</color>
+    <color name="badge_hwp_bg">#DCE8FF</color>
+    <color name="badge_hwp_ink">#0B57D0</color>
+    <color name="badge_hwpx_bg">#E0F3E6</color>
+    <color name="badge_hwpx_ink">#1B6E3C</color>
+    <!-- 즐겨찾기 별표 -->
+    <color name="star_on">#E6A100</color>
+    <color name="star_off">#8A9099</color>
     <!-- 새빛컨설팅 로고 아이콘 배경(적응형 아이콘) -->
     <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

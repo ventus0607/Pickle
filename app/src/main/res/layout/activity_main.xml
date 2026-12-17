@@ -49,26 +49,23 @@
                 app:autoSizeTextType="uniform" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="4dp"
-            android:text="@string/home_subtitle"
-            android:textColor="@color/ink_muted"
-            android:textSize="20sp" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOpenPdf"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
             android:minHeight="96dp"
-            android:paddingLeft="20dp"
-            android:paddingRight="20dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/open_pdf"
             android:textSize="24sp"
             android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="18sp"
+            app:autoSizeMaxTextSize="24sp"
+            app:autoSizeStepGranularity="1sp"
             app:backgroundTint="@color/primary"
             app:cornerRadius="18dp" />
 
@@ -78,11 +75,17 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:minHeight="96dp"
-            android:paddingLeft="20dp"
-            android:paddingRight="20dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/open_hwpx"
             android:textSize="24sp"
             android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="17sp"
+            app:autoSizeMaxTextSize="24sp"
+            app:autoSizeStepGranularity="1sp"
             app:backgroundTint="@color/primary"
             app:cornerRadius="18dp" />
 
@@ -92,51 +95,54 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:minHeight="84dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/open_any"
             android:textColor="@color/primary"
             android:textSize="22sp"
             android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="18sp"
+            app:autoSizeMaxTextSize="22sp"
+            app:autoSizeStepGranularity="1sp"
             app:backgroundTint="@color/primary_light"
             app:cornerRadius="18dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRecent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:minHeight="84dp"
-            android:text="@string/recent_file"
-            android:textColor="@color/primary"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            app:backgroundTint="@color/link_bg"
-            app:cornerRadius="18dp" />
-
         <LinearLayout
+            android:id="@+id/recentSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="30dp"
-            android:background="@color/surface"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:visibility="gone">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/how_to_title"
+                android:text="@string/recent_section_title"
                 android:textColor="@color/ink"
-                android:textSize="22sp"
+                android:textSize="23sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="8dp"
-                android:text="@string/how_to_body"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/recent_section_hint"
                 android:textColor="@color/ink_muted"
-                android:textSize="19sp" />
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:id="@+id/recentList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_recent_card"
+                android:orientation="vertical"
+                android:padding="4dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

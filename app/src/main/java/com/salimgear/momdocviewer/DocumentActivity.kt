@@ -2,6 +2,8 @@ package com.salimgear.momdocviewer
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -9,13 +11,23 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -24,8 +36,12 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import com.google.android.material.button.MaterialButton
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
 import java.util.concurrent.Executors
 
 class DocumentActivity : AppCompatActivity() {
@@ -41,9 +57,14 @@ class DocumentActivity : AppCompatActivity() {
     private lateinit var bottomBar: LinearLayout
     private lateinit var btnZoomIn: MaterialButton
     private lateinit var btnZoomOut: MaterialButton
+    private lateinit var toolBar: LinearLayout
+    private lateinit var searchBar: LinearLayout
+    private lateinit var etSearch: EditText
+    private lateinit var tvSearchStatus: TextView
 
     private val worker = Executors.newSingleThreadExecutor()
     private val pageBitmaps = ArrayList<Bitmap>()
+    private val pageAnchors = HashMap<Int, TextView>()
 
     @Volatile private var renderToken = 0
     @Volatile private var currentType: DocType = DocType.UNKNOWN
@@ -52,8 +73,18 @@ class DocumentActivity : AppCompatActivity() {
     @Volatile private var pdfPfd: ParcelFileDescriptor? = null
     @Volatile private var pdfLinks: Map<Int, List<DocLink>> = emptyMap()
     @Volatile private var currentUri: Uri? = null
+    @Volatile private var currentLocalFile: File? = null
+    @Volatile private var currentDocName: String = "문서"
 
-    private val prefs by lazy { getSharedPreferences("momdoc", MODE_PRIVATE) }
+    // Search state
+    private var searchOpen = false
+    private var searchQuery = ""
+    private var webMatches = 0
+    @Volatile private var pdfPageTexts: List<String>? = null
+    private var pdfSearchPages: List<Int> = emptyList()
+    private var pdfSearchIndex = 0
+    private var highlightedPdfPage: Int? = null
+    @Volatile private var pdfSearchToken = 0
 
     private val pickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -79,13 +110,37 @@ class DocumentActivity : AppCompatActivity() {
         bottomBar = findViewById(R.id.bottomBar)
         btnZoomIn = findViewById(R.id.btnZoomIn)
         btnZoomOut = findViewById(R.id.btnZoomOut)
+        toolBar = findViewById(R.id.toolBar)
+        searchBar = findViewById(R.id.searchBar)
+        etSearch = findViewById(R.id.etSearch)
+        tvSearchStatus = findViewById(R.id.tvSearchStatus)
         val btnBack: MaterialButton = findViewById(R.id.btnBack)
         val btnOpenAnother: MaterialButton = findViewById(R.id.btnOpenAnother)
+        val btnSearch: MaterialButton = findViewById(R.id.btnSearch)
+        val btnShare: MaterialButton = findViewById(R.id.btnShare)
+        val btnPrint: MaterialButton = findViewById(R.id.btnPrint)
+        val btnSearchClose: MaterialButton = findViewById(R.id.btnSearchClose)
+        val btnSearchPrev: MaterialButton = findViewById(R.id.btnSearchPrev)
+        val btnSearchNext: MaterialButton = findViewById(R.id.btnSearchNext)
 
         btnBack.setOnClickListener { finish() }
         btnOpenAnother.setOnClickListener { launchPicker() }
         btnZoomIn.setOnClickListener { changeZoom(+1) }
         btnZoomOut.setOnClickListener { changeZoom(-1) }
+        btnSearch.setOnClickListener { toggleSearchBar() }
+        btnShare.setOnClickListener { shareCurrentDocument() }
+        btnPrint.setOnClickListener { printCurrentDocument() }
+        btnSearchClose.setOnClickListener { hideSearchBar(clearWeb = true) }
+        btnSearchPrev.setOnClickListener { searchNavigate(forward = false) }
+        btnSearchNext.setOnClickListener { searchNavigate(forward = true) }
+        etSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                startSearch(etSearch.text.toString())
+                true
+            } else {
+                false
+            }
+        }
 
         configureWebView()
         handleIntent(intent)
@@ -114,37 +169,63 @@ class DocumentActivity : AppCompatActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        val uri: Uri? = when (intent.action) {
+        val intentUri: Uri? = when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(
                 intent, Intent.EXTRA_STREAM, Uri::class.java
             ) ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             else -> intent.data
         }
-        if (uri == null) {
+        if (intentUri == null) {
             showMessage(getString(R.string.error_no_file))
             return
         }
+        val localFile = intent.getStringExtra(EXTRA_LOCAL_PATH)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { File(it) }
+            ?.takeIf { it.isFile && it.length() > 0 }
         val name = intent.getStringExtra(EXTRA_NAME)
-            ?: FileTypeDetector.displayNameOf(this, uri)
-            ?: uri.lastPathSegment
+            ?: FileTypeDetector.displayNameOf(this, intentUri)
+            ?: localFile?.name
+            ?: intentUri.lastPathSegment
             ?: "문서"
-        openDocument(uri, name)
+        if (localFile != null) {
+            // Re-open the app's own recent copy: this works even after the original
+            // KakaoTalk/SMS content:// permission has expired.
+            openDocument(
+                Uri.fromFile(localFile),
+                name,
+                recordKey = intentUri.toString(),
+                fromLocalCopy = true
+            )
+        } else {
+            openDocument(intentUri, name, recordKey = intentUri.toString())
+        }
     }
 
-    private fun openDocument(uri: Uri, fallbackName: String) {
+    private fun openDocument(
+        uri: Uri,
+        fallbackName: String,
+        recordKey: String = uri.toString(),
+        fromLocalCopy: Boolean = false
+    ) {
         currentUri = uri
-        try {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (_: Exception) {
+        if (!fromLocalCopy) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
         }
 
         val name = FileTypeDetector.displayNameOf(this, uri) ?: fallbackName
+        currentDocName = name
         tvTitle.text = name
-        prefs.edit()
-            .putString("recent_uri", uri.toString())
-            .putString("recent_name", name)
-            .apply()
+
+        // A new document starts with a clean search bar and no cached PDF text.
+        clearSearchState()
+        currentLocalFile = null
+        currentType = DocType.UNKNOWN
+        toolBar.visibility = View.VISIBLE
 
         renderToken++
         val token = renderToken
@@ -156,6 +237,7 @@ class DocumentActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 DocType.UNKNOWN
             }
+            recordRecent(recordKey, name, type, uri, fromLocalCopy)
             runOnUiThread {
                 if (token != renderToken || isDestroyed) return@runOnUiThread
                 when (type) {
@@ -169,6 +251,71 @@ class DocumentActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Saves the opened document into the recent list (with an internal copy so the row stays
+     * re-openable after temporary content:// permissions expire). Runs on [worker]; never
+     * throws into the viewer.
+     */
+    private fun recordRecent(
+        recordKey: String,
+        name: String,
+        type: DocType,
+        sourceUri: Uri,
+        fromLocalCopy: Boolean
+    ) {
+        val typeLabel = when (type) {
+            DocType.PDF -> "PDF"
+            DocType.HWP -> "HWP"
+            DocType.HWPX -> "HWPX"
+            else -> return
+        }
+        try {
+            val store = RecentDocsStore(applicationContext.filesDir)
+            val sizeHint = if (fromLocalCopy) {
+                try {
+                    File(sourceUri.path ?: "").length()
+                } catch (_: Exception) {
+                    0L
+                }
+            } else {
+                sizeOf(sourceUri)
+            }
+            val opener: (() -> InputStream?)? = if (fromLocalCopy) null else {
+                {
+                    try {
+                        contentResolver.openInputStream(sourceUri)
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
+            val entry = store.record(
+                uri = recordKey,
+                name = name,
+                type = typeLabel,
+                openedAt = System.currentTimeMillis(),
+                sizeHint = sizeHint,
+                openCopySource = opener
+            )
+            currentLocalFile = store.localFile(entry)
+        } catch (_: Exception) {
+            // The recent list is a convenience; never block opening a document because of it.
+        }
+    }
+
+    private fun sizeOf(uri: Uri): Long {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val idx = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx)
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return 0L
     }
 
     // ---------------------------------------------------------------------------------------
@@ -185,6 +332,7 @@ class DocumentActivity : AppCompatActivity() {
         webView.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
+        toolBar.visibility = View.VISIBLE
         showLoading(getString(R.string.loading_pdf))
 
         val token = ++renderToken
@@ -311,6 +459,7 @@ class DocumentActivity : AppCompatActivity() {
         webView.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
+        toolBar.visibility = View.VISIBLE
 
         for (rp in pages) {
             pageBitmaps.add(rp.bitmap)
@@ -326,6 +475,7 @@ class DocumentActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             }
+            pageAnchors[rp.index] = pageLabel
             pdfPages.addView(pageLabel)
 
             val image = ImageView(this).apply {
@@ -417,6 +567,7 @@ class DocumentActivity : AppCompatActivity() {
         pdfZoom.visibility = View.GONE
         messageScroll.visibility = View.GONE
         bottomBar.visibility = View.VISIBLE
+        toolBar.visibility = View.VISIBLE
         showLoading(getString(R.string.loading))
 
         val token = ++renderToken
@@ -486,6 +637,17 @@ class DocumentActivity : AppCompatActivity() {
         webView.setInitialScale(0)
         // Same light gray as the page background in DocHtml so overscroll looks seamless.
         webView.setBackgroundColor(Color.parseColor("#E7EAEE"))
+        webView.setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
+            if (!searchOpen || searchQuery.isEmpty()) return@setFindListener
+            if (currentType == DocType.PDF) return@setFindListener
+            webMatches = numberOfMatches
+            if (numberOfMatches <= 0) {
+                tvSearchStatus.text = getString(R.string.search_no_result)
+            } else {
+                val ordinal = activeMatchOrdinal.coerceIn(0, numberOfMatches - 1) + 1
+                tvSearchStatus.text = getString(R.string.search_result_count, ordinal, numberOfMatches)
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
@@ -583,6 +745,329 @@ class DocumentActivity : AppCompatActivity() {
         }
     }
 
+    // ---------------------------------------------------------------------------------------
+    // 문서 내 검색 (HWP/HWPX: WebView 찾기, PDF: PDFBox 텍스트 검색 + 쪽 이동)
+    // ---------------------------------------------------------------------------------------
+
+    private fun toggleSearchBar() {
+        if (searchBar.visibility == View.VISIBLE) {
+            hideSearchBar(clearWeb = true)
+            return
+        }
+        if (currentType == DocType.UNKNOWN) {
+            Toast.makeText(this, getString(R.string.search_unavailable), Toast.LENGTH_SHORT).show()
+            return
+        }
+        searchBar.visibility = View.VISIBLE
+        searchOpen = true
+        tvSearchStatus.text = ""
+        etSearch.requestFocus()
+        etSearch.post {
+            try {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.showSoftInput(etSearch, InputMethodManager.SHOW_IMPLICIT)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Resets all search UI/state (without touching the PDF text cache). */
+    private fun clearSearchState() {
+        searchBar.visibility = View.GONE
+        searchOpen = false
+        searchQuery = ""
+        webMatches = 0
+        pdfSearchPages = emptyList()
+        pdfSearchIndex = 0
+        pdfSearchToken++
+        tvSearchStatus.text = ""
+        try {
+            webView.clearMatches()
+        } catch (_: Exception) {
+        }
+        highlightPdfPage(null)
+        hideKeyboard()
+    }
+
+    private fun hideSearchBar(clearWeb: Boolean) {
+        searchBar.visibility = View.GONE
+        searchOpen = false
+        searchQuery = ""
+        pdfSearchToken++
+        if (clearWeb) {
+            try {
+                webView.clearMatches()
+            } catch (_: Exception) {
+            }
+        }
+        highlightPdfPage(null)
+        hideKeyboard()
+    }
+
+    private fun hideKeyboard() {
+        try {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(etSearch.windowToken, 0)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun startSearch(raw: String) {
+        val query = raw.trim()
+        if (query.isEmpty()) {
+            tvSearchStatus.text = getString(R.string.search_empty)
+            return
+        }
+        searchQuery = query
+        hideKeyboard()
+        when (currentType) {
+            DocType.HWP, DocType.HWPX -> {
+                webMatches = 0
+                tvSearchStatus.text = getString(R.string.search_searching)
+                try {
+                    webView.findAllAsync(query)
+                } catch (_: Exception) {
+                    tvSearchStatus.text = getString(R.string.search_unavailable)
+                }
+            }
+            DocType.PDF -> startPdfSearch(query)
+            else -> tvSearchStatus.text = getString(R.string.search_unavailable)
+        }
+    }
+
+    private fun searchNavigate(forward: Boolean) {
+        val query = etSearch.text.toString().trim()
+        if (query.isEmpty()) {
+            tvSearchStatus.text = getString(R.string.search_empty)
+            return
+        }
+        if (query != searchQuery) {
+            startSearch(query)
+            return
+        }
+        when (currentType) {
+            DocType.PDF -> movePdfSearch(if (forward) 1 else -1)
+            DocType.HWP, DocType.HWPX -> {
+                if (webMatches > 0) {
+                    webView.findNext(forward)
+                } else {
+                    startSearch(query) // still counting, or 0 results: (re)run find
+                }
+            }
+            else -> tvSearchStatus.text = getString(R.string.search_unavailable)
+        }
+    }
+
+    private fun startPdfSearch(query: String) {
+        val texts = pdfPageTexts
+        if (texts == null) {
+            tvSearchStatus.text = getString(R.string.search_pdf_scanning)
+            val token = ++pdfSearchToken
+            val uri = currentUri
+            if (uri == null) {
+                tvSearchStatus.text = getString(R.string.search_unavailable)
+                return
+            }
+            worker.execute {
+                val pages = PdfTextExtractor.extractPages(applicationContext, uri)
+                runOnUiThread {
+                    if (token != pdfSearchToken || isDestroyed) return@runOnUiThread
+                    pdfPageTexts = pages
+                    if (pages.isEmpty()) {
+                        tvSearchStatus.text = getString(R.string.search_pdf_no_text)
+                    } else if (searchOpen && searchQuery == query) {
+                        applyPdfSearch(query, pages)
+                    }
+                }
+            }
+        } else {
+            applyPdfSearch(query, texts)
+        }
+    }
+
+    private fun applyPdfSearch(query: String, texts: List<String>) {
+        val pages = PdfSearch.findPages(texts, query)
+        pdfSearchPages = pages
+        pdfSearchIndex = 0
+        if (pages.isEmpty()) {
+            highlightPdfPage(null)
+            tvSearchStatus.text = if (texts.all { it.isBlank() }) {
+                getString(R.string.search_pdf_no_text)
+            } else {
+                getString(R.string.search_no_result)
+            }
+            return
+        }
+        showPdfSearchStatus()
+        jumpToPdfPage(pages[0])
+    }
+
+    private fun movePdfSearch(delta: Int) {
+        if (pdfSearchPages.isEmpty()) {
+            val query = etSearch.text.toString().trim()
+            if (query.isNotEmpty()) startPdfSearch(query)
+            return
+        }
+        pdfSearchIndex = (pdfSearchIndex + delta + pdfSearchPages.size) % pdfSearchPages.size
+        showPdfSearchStatus()
+        jumpToPdfPage(pdfSearchPages[pdfSearchIndex])
+    }
+
+    private fun showPdfSearchStatus() {
+        val page = pdfSearchPages.getOrNull(pdfSearchIndex) ?: return
+        tvSearchStatus.text = getString(
+            R.string.search_pdf_result,
+            pdfSearchIndex + 1,
+            pdfSearchPages.size,
+            page + 1
+        )
+    }
+
+    private fun jumpToPdfPage(pageIndex: Int) {
+        val anchor = pageAnchors[pageIndex] ?: return
+        highlightPdfPage(pageIndex)
+        try {
+            pdfZoom.scrollToContentY(anchor.top.toFloat())
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun highlightPdfPage(page: Int?) {
+        val prev = highlightedPdfPage
+        if (prev != null) {
+            pageAnchors[prev]?.setBackgroundColor(Color.TRANSPARENT)
+        }
+        highlightedPdfPage = page
+        if (page != null) {
+            pageAnchors[page]?.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg))
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // 공유(FileProvider + ACTION_SEND) / 인쇄·PDF 저장(PrintManager)
+    // ---------------------------------------------------------------------------------------
+
+    private fun mimeForType(type: DocType): String = when (type) {
+        DocType.PDF -> "application/pdf"
+        DocType.HWPX -> "application/vnd.hancom.hwpx"
+        DocType.HWP -> "application/x-hwp"
+        else -> "application/octet-stream"
+    }
+
+    private fun safeShareName(name: String): String {
+        val cleaned = name.replace(Regex("[\\\\/:*?\"<>|\n\r\t]"), "_").trim().trim('.')
+        val base = cleaned.ifEmpty { "문서" }
+        val ext = when (currentType) {
+            DocType.PDF -> ".pdf"
+            DocType.HWPX -> ".hwpx"
+            DocType.HWP -> ".hwp"
+            else -> ""
+        }
+        return if (ext.isNotEmpty() && !base.lowercase().endsWith(ext)) base + ext else base
+    }
+
+    private fun shareCurrentDocument() {
+        val local = currentLocalFile?.takeIf { it.isFile && it.length() > 0 }
+        if (local == null) {
+            Toast.makeText(this, getString(R.string.share_unavailable), Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            // Give the receiver a tidy copy with the original file name.
+            val shareDir = File(filesDir, "share_out")
+            if (shareDir.exists()) shareDir.listFiles()?.forEach { it.delete() }
+            shareDir.mkdirs()
+            val outFile = File(shareDir, safeShareName(currentDocName))
+            local.inputStream().use { input ->
+                outFile.outputStream().use { out -> input.copyTo(out, 64 * 1024) }
+            }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mimeForType(currentType)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, currentDocName)
+                putExtra(Intent.EXTRA_TITLE, currentDocName)
+                clipData = ClipData.newUri(contentResolver, currentDocName, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, getString(R.string.share_title)))
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.share_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun printCurrentDocument() {
+        when (currentType) {
+            DocType.PDF -> printPdfDocument()
+            DocType.HWP, DocType.HWPX -> printWebDocument()
+            else -> Toast.makeText(this, getString(R.string.print_unavailable), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun printWebDocument() {
+        try {
+            val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
+            val jobName = currentDocName
+            val adapter = webView.createPrintDocumentAdapter(jobName)
+            printManager.print(jobName, adapter, PrintAttributes.Builder().build())
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.print_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun printPdfDocument() {
+        val file = currentLocalFile?.takeIf { it.isFile }
+        if (file == null) {
+            Toast.makeText(this, getString(R.string.print_failed), Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
+            val jobName = currentDocName
+            val adapter = object : PrintDocumentAdapter() {
+                override fun onLayout(
+                    oldAttributes: PrintAttributes?,
+                    newAttributes: PrintAttributes?,
+                    cancellationSignal: CancellationSignal?,
+                    callback: LayoutResultCallback?,
+                    extras: Bundle?
+                ) {
+                    if (cancellationSignal?.isCanceled == true) {
+                        callback?.onLayoutCancelled()
+                        return
+                    }
+                    val info = PrintDocumentInfo.Builder(jobName)
+                        .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                        .build()
+                    callback?.onLayoutFinished(info, true)
+                }
+
+                override fun onWrite(
+                    pages: Array<out PageRange>?,
+                    destination: ParcelFileDescriptor?,
+                    cancellationSignal: CancellationSignal?,
+                    callback: WriteResultCallback?
+                ) {
+                    try {
+                        if (cancellationSignal?.isCanceled == true) {
+                            callback?.onWriteCancelled()
+                            return
+                        }
+                        FileOutputStream(destination?.fileDescriptor).use { out ->
+                            file.inputStream().use { input -> input.copyTo(out, 64 * 1024) }
+                        }
+                        callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                    } catch (e: Exception) {
+                        callback?.onWriteFailed(e.message)
+                    }
+                }
+            }
+            printManager.print(jobName, adapter, PrintAttributes.Builder().build())
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.print_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun showLoading(text: String) {
         tvLoading.text = text
         loadingBox.visibility = View.VISIBLE
@@ -593,6 +1078,8 @@ class DocumentActivity : AppCompatActivity() {
         webView.visibility = View.GONE
         loadingBox.visibility = View.GONE
         bottomBar.visibility = View.GONE
+        toolBar.visibility = View.GONE
+        clearSearchState()
         tvMessage.text = text
         messageScroll.visibility = View.VISIBLE
         messageScroll.scrollTo(0, 0)
@@ -604,6 +1091,8 @@ class DocumentActivity : AppCompatActivity() {
             pdfPages.removeAllViews()
         } catch (_: Exception) {
         }
+        pageAnchors.clear()
+        highlightedPdfPage = null
         for (b in pageBitmaps) {
             try { b.recycle() } catch (_: Exception) {}
         }
@@ -631,6 +1120,7 @@ class DocumentActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NAME = "extra_name"
+        const val EXTRA_LOCAL_PATH = "extra_local_path"
         private const val PDF_RENDER_OVERSAMPLE = 1.6f
         private val HWPX_ZOOM_LEVELS = intArrayOf(100, 130, 160, 190, 220, 250)
     }

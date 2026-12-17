@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Only the temporary folder used for sharing is exposed to other apps via FileProvider -->
+    <files-path
+        name="share_out"
+        path="share_out/" />
+</paths>

@@ -56,6 +56,12 @@ class ZoomablePdfLayout @JvmOverloads constructor(
         applyTransform()
     }
 
+    /** Pans the content so the content-space point (current x, [contentY]) sits at the top of the view. */
+    fun scrollToContentY(contentY: Float) {
+        ty = -contentY * scale
+        applyTransform()
+    }
+
     /** Sets an absolute scale while keeping the content point under (focusX, focusY) fixed. */
     fun setScaleAround(newScale: Float, focusX: Float, focusY: Float) {
         val clamped = newScale.coerceIn(minScale, maxScale)

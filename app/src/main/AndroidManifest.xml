@@ -109,6 +109,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Shares a temporary copy of the current document (파일 공유 → 카톡·문자 등) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
     </application>
 
 </manifest>
