@@ -118,10 +118,11 @@ object HwpParser {
                             )
                             if (url != null) out.beginHyperlink(url)
                         } else if (control is ControlTable) {
-                            out.markup("\n")
+                            out.suspendParagraphForBlock()
                             renderTable(control, out)
                             renderedTablesFromControlList = true
                         } else if (control is GsoControl) {
+                            out.suspendParagraphForBlock()
                             renderGsoTextBox(control, out)
                         }
                     }
@@ -137,7 +138,7 @@ object HwpParser {
         if (!renderedTablesFromControlList && controls != null && controls.isNotEmpty()) {
             for (c in controls) {
                 if (c is ControlTable) {
-                    out.markup("\n")
+                    out.suspendParagraphForBlock()
                     renderTable(c, out)
                 }
             }
@@ -247,18 +248,41 @@ object HwpParser {
         private val linkSeen = HashSet<String>()
         private val linkStack = ArrayDeque<LinkCapture>()
         private var plainText = StringBuilder()
+        private var inCellParagraph = false
+        private var paragraphOpen = false
         var hasText = false
             private set
 
         fun beginParagraph(inCell: Boolean) {
             plainText = StringBuilder()
-            markup(if (inCell) "<p class=\"cp\">" else "<p>")
+            inCellParagraph = inCell
+            openParagraph()
+        }
+
+        private fun openParagraph() {
+            body.append(if (inCellParagraph) "<p class=\"cp\">" else "<p>")
+            paragraphOpen = true
+        }
+
+        private fun ensureParagraphOpen() {
+            if (!paragraphOpen) openParagraph()
+        }
+
+        /** Tables/text boxes are block elements: close the current <p> so <table> is not nested in it. */
+        fun suspendParagraphForBlock() {
+            if (paragraphOpen) {
+                body.append("</p>\n")
+                paragraphOpen = false
+            }
         }
 
         fun endParagraph() {
             // Close a hyperlink whose end control char was missing, so the HTML stays valid.
             while (linkStack.isNotEmpty()) endHyperlink()
-            markup("</p>\n")
+            if (paragraphOpen) {
+                body.append("</p>\n")
+                paragraphOpen = false
+            }
             for (url in DocHtml.findUrlsInText(plainText.toString())) {
                 addLink(url, DocHtml.displayLabel(url))
             }
@@ -267,6 +291,7 @@ object HwpParser {
 
         fun text(s: String) {
             if (s.isEmpty()) return
+            ensureParagraphOpen()
             if (s.isNotBlank()) hasText = true
             plainText.append(s)
             val link = linkStack.lastOrNull()
@@ -279,6 +304,7 @@ object HwpParser {
         }
 
         fun beginHyperlink(url: String) {
+            ensureParagraphOpen()
             body.append("<a class=\"inlink\" href=\"").append(DocHtml.escapeAttr(url)).append("\">")
             linkStack.addLast(LinkCapture(url))
         }
