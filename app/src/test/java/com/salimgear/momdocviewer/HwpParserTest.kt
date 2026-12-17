@@ -46,18 +46,31 @@ class HwpParserTest {
             result.links.any { it.url == "https://www.molit.go.kr/test?a=1&b=2" && it.label == "국토교통부 누리집" }
         )
 
-        // Plain-text URL is collected into the quick-link buttons as well
+        // Plain-text URL is linked inline where it appears (v1.2: no separate quick-link box)
+        assertTrue(
+            html.contains(
+                "<a class=\"inlink\" href=\"https://www.molit.go.kr/info\">https://www.molit.go.kr/info</a>"
+            )
+        )
         assertTrue(result.links.any { it.url == "https://www.molit.go.kr/info" })
-        assertTrue(html.contains("class=\"qlink\" href=\"https://www.molit.go.kr/info\""))
+        assertFalse("quick-link box removed", html.contains("quicklinks"))
+        assertFalse("quick-link box removed", html.contains("qlink"))
+        assertFalse("quick-link box removed", html.contains("문서 속 링크 바로가기"))
+        assertFalse("duplicate file-name header removed", html.contains("📄 샘플.hwp"))
 
         // Table structure and cell text
-        assertTrue(html.contains("<table>"))
-        assertTrue(html.contains("<td><p class=\"cp\">항목</p>"))
+        assertTrue(html.contains("<table"))
+        assertTrue(html.contains("class=\"cp\""))
+        assertTrue(html.contains("항목"))
         assertTrue(html.contains("샘플컴퍼니"))
         assertTrue(html.contains("</table>"))
 
-        // Pinch zoom friendly viewport meta
+        // A4 sheet layout + pinch-zoom friendly viewport
         assertTrue(html.contains("user-scalable=yes"))
+        assertTrue(html.contains("width=830"))
+        assertTrue(html.contains("class=\"sheet\""))
+        assertTrue(html.contains("width: 794px"))
+        assertTrue(html.contains("table-layout: auto"))
     }
 
     @Test
@@ -100,8 +113,16 @@ class HwpParserTest {
         val result = FileInputStream(file).use { HwpParser.parse(it, file.name) }
         assertTrue("hasContent", result.hasContent)
         assertTrue(result.html.contains("자격증 대여 관련 안내문"))
-        assertTrue(result.html.contains("<table>"))
+        assertTrue(result.html.contains("<table"))
+        assertTrue(result.html.contains("class=\"sheet\""))
+        // The real document has a centered 18pt title run and 11pt body runs
+        assertTrue("expects centered title", result.html.contains("text-align:center"))
+        assertTrue("expects title size 18pt", result.html.contains("font-size:18pt"))
+        assertTrue("expects body size 11pt", result.html.contains("font-size:11pt"))
+        assertTrue("expects 2-column table column width percentages", result.html.contains("<colgroup>"))
+        // A4 page margins from the document's section definition
+        assertTrue(result.html.contains("padding:"))
         assertFalse(result.html.isBlank())
-        println("[HwpParserTest] external sample ok: paragraphs html=${result.html.length} chars, links=${result.links.size}")
+        println("[HwpParserTest] external sample ok: html=${result.html.length} chars, links=${result.links.size}")
     }
 }

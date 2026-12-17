@@ -411,7 +411,7 @@ class DocumentActivity : AppCompatActivity() {
 
     private fun showHtmlDocument(uri: Uri, name: String, type: DocType) {
         currentType = type
-        webZoomIndex = 1
+        webZoomIndex = 0
         clearPdfPages()
         webView.visibility = View.GONE
         pdfZoom.visibility = View.GONE
@@ -439,8 +439,11 @@ class DocumentActivity : AppCompatActivity() {
                         showMessage(getString(R.string.hwpx_empty))
                         return@runOnUiThread
                     }
-                    webView.settings.textZoom = HWPX_ZOOM_LEVELS[1]
+                    webView.settings.textZoom = HWPX_ZOOM_LEVELS[webZoomIndex]
+                    // Reset any zoom left from a previous document so the A4 width fits the screen.
+                    webView.setInitialScale(0)
                     webView.loadDataWithBaseURL(null, result.html, "text/html", "UTF-8", null)
+                    webView.scrollTo(0, 0)
                     loadingBox.visibility = View.GONE
                     webView.visibility = View.VISIBLE
                 }
@@ -476,9 +479,13 @@ class DocumentActivity : AppCompatActivity() {
             setSupportZoom(true)
             loadWithOverviewMode = true
             useWideViewPort = true
-            textZoom = HWPX_ZOOM_LEVELS[1]
+            // 100%: the A4 page (794px + gray margins = 830px viewport) is shown at its true
+            // print proportions; WebView's overview mode scales the whole width to the screen.
+            textZoom = HWPX_ZOOM_LEVELS[0]
         }
-        webView.setBackgroundColor(Color.WHITE)
+        webView.setInitialScale(0)
+        // Same light gray as the page background in DocHtml so overscroll looks seamless.
+        webView.setBackgroundColor(Color.parseColor("#E7EAEE"))
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false

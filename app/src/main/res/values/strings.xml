@@ -8,7 +8,7 @@
     <string name="open_any">📂 다른 파일 열기</string>
     <string name="recent_file">🕘 최근에 본 문서 다시 열기</string>
     <string name="how_to_title">어떻게 쓰나요?</string>
-    <string name="how_to_body">1. 위의 큰 버튼을 눌러 문서를 골라요.\n2. 문서를 두 손가락으로 벌리면 크게 볼 수 있어요. 손가락으로 끌어서 옮길 수 있어요.\n3. 문서 아래에 있는 파란색 링크 버튼을 누르면 인터넷으로 연결돼요.\n4. 화면 아래의 ‘더 크게’ 버튼으로도 크기를 바꿀 수 있어요.</string>
+    <string name="how_to_body">1. 위의 큰 버튼을 눌러 문서를 골라요.\n2. 문서를 두 손가락으로 벌리면 크게 볼 수 있어요. 손가락으로 끌어서 옮길 수 있어요.\n3. 문서 안에 파란색 밑줄로 표시된 링크(www.…, https://…)를 누르면 인터넷으로 연결돼요.\n4. 처음 열면 A4 용지 전체가 한 화면에 딱 맞게 보여요. 두 손가락으로 벌리거나 화면 아래의 ‘더 크게’ 버튼으로 더 크게 볼 수 있어요.</string>
     <string name="back">← 돌아가기</string>
     <string name="zoom_in">🔍 더 크게</string>
     <string name="zoom_out">🔍 작게</string>
