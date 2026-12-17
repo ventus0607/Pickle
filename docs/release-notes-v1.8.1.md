@@ -16,7 +16,8 @@ v1.8은 사진 선택 화면(앱 안 격자)이 받은 **`content://` 사진 주
 - 순서·회전 화면의 썸네일 · 돋보기 · PDF 만들기 · 최종 PDF는 모두 이 **복사본(`file://`)** 을 읽습니다. 권한이 끊길 일이 없습니다.
 - 사진 순서는 복사 후에도 **고른 순서 그대로** 유지되고, 90° 회전 값도 그대로입니다.
 - 복사하지 못한 사진은 원래 주소로 계속 진행하고, 그때만 아래 권한 전달이 쓰입니다.
-- 복사본은 최근 40장만 남기고 오래된 것부터 자동으로 지웁니다.
+- 복사본은 최근 160장만 남기고 오래된 것부터 자동으로 지웁니다(정리는 복사 **전에만** 해서 방금 복사한 사진이 지워지지 않습니다).
+- 사진을 6장 이상 고르면 `사진 N장을 준비하고 있어요…` 라고 잠깐 알려 줍니다.
 
 ### 2. 권한(ClipData + `FLAG_GRANT_READ_URI_PERMISSION`)도 함께 넘깁니다 (이중 안전장치)
 - 사진 선택 화면 → 순서·회전 화면, 순서·회전 화면 → 첫 화면으로 넘길 때 `content://` 주소가 하나라도 있으면 **ClipData와 읽기 권한 플래그를 함께** 실어 보냅니다. (`PhotoShare`)
@@ -35,12 +36,12 @@ v1.8은 사진 선택 화면(앱 안 격자)이 받은 **`content://` 사진 주
 
 ## 확인한 것
 
-- `./gradlew clean assembleDebug testDebugUnitTest` — **단위 테스트 171개 전부 통과** (v1.8.1에서 19개 추가)
+- `./gradlew clean assembleDebug testDebugUnitTest` — **단위 테스트 172개 전부 통과** (v1.8.1에서 20개 추가)
   - `PhotoShareTest` (9): `content://`만 권한 전달, `file://` 복사본은 권한 없음, 섞인 목록, 선택→순서→첫 화면 순서·회전 보존
-  - `PhotoCacheTest` (10): 복사본 파일 이름 규칙(순서 번호 + URI 해시, 경로 문자 없음), 오래된 복사본 정리 규칙
+  - `PhotoCacheTest` (11): 복사본 파일 이름 규칙(순서 번호 + URI 해시, 경로 문자 없음), 오래된 복사본 정리 규칙(방금 복사한 사진은 지우지 않음)
   - `PhotoPickerModelsTest` (+4): API별 요청 권한, Android 14 ‘일부 사진만 허용’ 판정
 - 서명: 고정 키 `keystore/saebit-viewer.jks` — `apksigner verify --print-certs` SHA-256 **`1da04dc39423c4bfca62dc2e9690cbd4a6a8206725a99267e27a00b876ccce2b`** (v1.6.1 이후와 동일 · 덮어쓰기 설치 가능)
-- APK: `SaebitViewer-v1.8.1.apk` · 19,583,358 bytes (18.7MB) · SHA-256 `6c4d0889f2a3632557943ddd05f53a12dad0c4fd255c9ac4943d851099f8808c`
+- APK: `SaebitViewer-v1.8.1.apk` · 19,583,902 bytes (18.7MB) · SHA-256 `a3fc8c856e78cf2d27c80ad5bce9b02ad231f519597ccfd1cee49d48d8954b4b`
 
 ### 버전 정보
 - 버전 **1.8.1** (versionCode 14) · 패키지 `com.salimgear.momdocviewer`
