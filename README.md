@@ -3,8 +3,8 @@
 카톡·메일로 받은 **PDF · 한글(HWP·HWPX) · 엑셀(XLSX·XLS·CSV) · 워드(DOCX) · 텍스트(TXT) · ZIP 압축파일**을 폰에서 바로 열어 보고, **펜으로 체크·밑줄**을 긋고, **글자를 꾹 눌러 선택해 복사**하고, **PDF로 바꿔 저장·공유**하는 Android 앱입니다. 폰에 설치되는 앱 이름은 **새빛 뷰어**입니다.
 
 - 언어: Kotlin · Gradle (Kotlin DSL)
-- 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
-- 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
+- 최소 지원: Android 7.0 (API 24) / 타깃: Android 16 (API 36)
+- 패키지: `com.saebit.viewer` · 앱 표시 이름: **새빛 뷰어**
 - 현재 버전: **v2.0.0** (versionCode 16)
 
 ## 내려받기 (폰에 설치)
@@ -73,7 +73,7 @@ MomDocViewer/
    └─ src/
       ├─ main/
       │  ├─ AndroidManifest.xml       # DocumentActivity(VIEW/SEND) + FileProvider
-      │  ├─ java/com/salimgear/momdocviewer/
+      │  ├─ java/com/saebit/viewer/
       │  │  ├─ App.kt                 # PDFBox 리소스 초기화
       │  │  ├─ MainActivity.kt        # 홈 화면(열기 버튼·사진→PDF·최근 목록·검색·⭐)
       │  │  ├─ PhotoPickerActivity.kt # (v1.8) 앱 안 사진 선택(MediaStore 최신순 격자·체크박스·번호·돋보기·아래 미리보기)
@@ -127,7 +127,7 @@ MomDocViewer/
       │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7) / stamp_camera(v2.0.0)
       │     └─ drawable/… values/…    # 배경·뱃지 드로어블, 색/문자열/테마
       └─ test/
-         ├─ java/com/salimgear/momdocviewer/
+         ├─ java/com/saebit/viewer/
          │  ├─ XlsxParserTest.kt / XlsParserTest.kt      # 엑셀(공유 문자열·숫자 서식·병합)
          │  ├─ ExcelNumberFormatTest.kt                  # 숫자/통화/퍼센트/날짜 서식
          │  ├─ SheetHtmlTest.kt                          # 표 HTML·병합·자르기 안내

@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.salimgear.momdocviewer"
-    compileSdk = 34
+    namespace = "com.saebit.viewer"
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.salimgear.momdocviewer"
+        applicationId = "com.saebit.viewer"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 16
         versionName = "2.0.0"
     }
