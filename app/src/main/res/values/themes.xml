@@ -9,9 +9,10 @@
         <item name="android:colorBackground">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:textColorPrimary">@color/ink</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:statusBarColor">@color/card</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
         <!-- v1.8: Pretendard 앱 전체 기본 글꼴 (OFL-1.1) -->
         <item name="fontFamily">@font/pretendard</item>
         <item name="android:fontFamily">@font/pretendard</item>

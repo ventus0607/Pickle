@@ -1,34 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v2.0.0: PDF 합치기 · 페이지 골라 빼기 -->
+<!-- v2.0.0: PDF 합치기 · 페이지 골라 빼기 (v2.1.0: 흰 상단 바·카드 디자인) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/app_bg"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/primary_dark"
+        android:background="@color/card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="8dp"
-        android:paddingTop="10dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="8dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="8dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPdfToolsBack"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="48dp"
             android:text="@string/back"
-            android:textColor="@color/white"
-            android:textSize="19sp"
+            android:textColor="@color/primary"
+            android:textSize="16sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/primary"
-            app:cornerRadius="14dp" />
+            app:backgroundTint="@color/primary_soft"
+            app:cornerRadius="12dp" />
 
         <TextView
             android:id="@+id/tvPdfToolsTitle"
@@ -40,8 +42,8 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/pdf_tools_merge_title"
-            android:textColor="@color/white"
-            android:textSize="20sp"
+            android:textColor="@color/ink"
+            android:textSize="19sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -49,20 +51,19 @@
         android:id="@+id/tvPdfToolsHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/surface"
+        android:layout_marginLeft="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginRight="16dp"
         android:lineSpacingExtra="2dp"
-        android:paddingLeft="16dp"
-        android:paddingTop="10dp"
-        android:paddingRight="16dp"
-        android:paddingBottom="10dp"
         android:text="@string/pdf_tools_merge_hint"
-        android:textColor="@color/ink_muted"
-        android:textSize="15sp" />
+        android:textColor="@color/ink_soft"
+        android:textSize="14sp" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:layout_marginTop="4dp">
 
         <ScrollView
             android:id="@+id/svPdfTools"
@@ -75,22 +76,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="10dp" />
+                android:padding="12dp" />
         </ScrollView>
 
         <LinearLayout
             android:id="@+id/pdfToolsLoading"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/bg"
+            android:background="@color/app_bg"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="28dp"
             android:visibility="gone">
 
             <ProgressBar
-                android:layout_width="56dp"
-                android:layout_height="56dp" />
+                android:layout_width="52dp"
+                android:layout_height="52dp" />
 
             <TextView
                 android:id="@+id/tvPdfToolsLoading"
@@ -101,28 +102,28 @@
                 android:lineSpacingExtra="6dp"
                 android:text="@string/pdf_tools_loading"
                 android:textColor="@color/ink"
-                android:textSize="20sp" />
+                android:textSize="19sp" />
         </LinearLayout>
     </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/surface"
+        android:background="@color/card"
         android:orientation="vertical"
-        android:paddingLeft="10dp"
+        android:paddingLeft="12dp"
         android:paddingTop="8dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="10dp">
+        android:paddingRight="12dp"
+        android:paddingBottom="12dp">
 
         <TextView
             android:id="@+id/tvPdfToolsStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:paddingBottom="6dp"
-            android:textColor="@color/ink_muted"
-            android:textSize="15sp" />
+            android:paddingBottom="8dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="14sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -135,19 +136,21 @@
                 android:layout_height="wrap_content"
                 android:layout_marginRight="6dp"
                 android:layout_weight="1"
-                android:minHeight="60dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="58dp"
                 android:paddingLeft="4dp"
                 android:paddingRight="4dp"
                 android:singleLine="true"
                 android:text="@string/pdf_tools_merge_add"
                 android:textColor="@color/primary"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 app:autoSizeTextType="uniform"
                 app:autoSizeMinTextSize="12sp"
-                app:autoSizeMaxTextSize="17sp"
+                app:autoSizeMaxTextSize="16sp"
                 app:autoSizeStepGranularity="1sp"
-                app:backgroundTint="@color/primary_light"
+                app:backgroundTint="@color/primary_soft"
                 app:cornerRadius="14dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -155,17 +158,19 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="2"
-                android:minHeight="60dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="58dp"
                 android:paddingLeft="4dp"
                 android:paddingRight="4dp"
                 android:singleLine="true"
                 android:text="@string/pdf_tools_merge_action_short"
                 android:textColor="@color/white"
-                android:textSize="19sp"
+                android:textSize="18sp"
                 android:textStyle="bold"
                 app:autoSizeTextType="uniform"
                 app:autoSizeMinTextSize="12sp"
-                app:autoSizeMaxTextSize="19sp"
+                app:autoSizeMaxTextSize="18sp"
                 app:autoSizeStepGranularity="1sp"
                 app:backgroundTint="@color/primary"
                 app:cornerRadius="14dp" />

@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- v2.1.0: 첫 화면 UI 리뉴얼 — 풀 로고 헤더 · 섹션별 카드 · 2×2 기능 타일 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="@color/app_bg">
 
 <ScrollView
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fillViewport="true">
+    android:background="@color/app_bg"
+    android:fillViewport="true"
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingLeft="20dp"
-        android:paddingTop="28dp"
-        android:paddingRight="20dp"
+        android:paddingLeft="18dp"
+        android:paddingTop="18dp"
+        android:paddingRight="18dp"
         android:paddingBottom="28dp">
 
+        <!-- 헤더: 풀 로고(문양 + SAEBIT CONSULTING) + 제목 + 지문 잠금 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,44 +31,83 @@
 
             <ImageView
                 android:id="@+id/imgLogo"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:adjustViewBounds="true"
                 android:contentDescription="@string/logo_desc"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_saebit_logo" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="12dp"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/home_title"
+                    android:textColor="@color/ink"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    app:autoSizeMaxTextSize="22sp"
+                    app:autoSizeMinTextSize="17sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/home_subtitle"
+                    android:textColor="@color/ink_soft"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- v1.7.2: 지문 잠금 켜기/끄기 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLockToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:layout_marginStart="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="40dp"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
                 android:singleLine="true"
-                android:text="@string/home_title"
-                android:textColor="@color/ink"
-                android:textSize="26sp"
+                android:text="@string/lock_toggle_off"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
                 android:textStyle="bold"
-                app:autoSizeMaxTextSize="26sp"
-                app:autoSizeMinTextSize="18sp"
-                app:autoSizeStepGranularity="1sp"
-                app:autoSizeTextType="uniform" />
+                app:backgroundTint="@color/primary_soft"
+                app:cornerRadius="12dp" />
         </LinearLayout>
 
-        <!-- v1.9.0: 새빛컨설팅 한 줄 브랜드 바 — 누르면 업무 안내, 오른쪽 버튼은 카톡 상담 바로 연결 -->
+        <!-- v1.9.0: 새빛컨설팅 브랜드 바 — 누르면 업무 안내, 오른쪽 버튼은 카톡 상담 바로 연결 -->
         <LinearLayout
             android:id="@+id/brandBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_brand_bar"
+            android:background="@drawable/bg_app_card"
             android:clickable="true"
             android:contentDescription="@string/consult_bar_desc"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:minHeight="52dp"
+            android:minHeight="54dp"
             android:orientation="horizontal"
             android:paddingLeft="14dp"
             android:paddingTop="6dp"
@@ -83,10 +125,10 @@
                 android:singleLine="true"
                 android:text="@string/consult_bar_text"
                 android:textColor="@color/ink"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                app:autoSizeMaxTextSize="15sp"
-                app:autoSizeMinTextSize="11sp"
+                app:autoSizeMaxTextSize="14sp"
+                app:autoSizeMinTextSize="10sp"
                 app:autoSizeStepGranularity="1sp"
                 app:autoSizeTextType="uniform" />
 
@@ -96,188 +138,477 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="6dp"
                 android:layout_marginStart="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:minHeight="44dp"
+                android:minHeight="42dp"
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
                 android:text="@string/consult_kakao_short"
                 android:textColor="@color/kakao_ink"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/kakao_yellow"
-                app:cornerRadius="14dp"
+                app:cornerRadius="13dp"
                 app:rippleColor="@color/kakao_yellow_pressed" />
         </LinearLayout>
 
-        <!-- v2.0.0: 공사업 면허 체크리스트 기본 문서 바로 열기 -->
-        <com.google.android.material.button.MaterialButton
+        <!-- ============ 문서 열기 ============ -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginLeft="2dp"
+            android:includeFontPadding="false"
+            android:text="@string/home_section_open"
+            android:textColor="@color/ink_soft"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_app_card"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenPdf"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="62dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:maxLines="1"
+                android:text="@string/open_pdf"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="15sp"
+                app:autoSizeMaxTextSize="20sp"
+                app:autoSizeStepGranularity="1sp"
+                app:backgroundTint="@color/primary"
+                app:cornerRadius="16dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenHwpx"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="54dp"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:maxLines="1"
+                    android:text="@string/open_hwpx"
+                    android:textColor="@color/primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeMaxTextSize="15sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@color/primary_soft"
+                    app:cornerRadius="14dp" />
+
+                <Space
+                    android:layout_width="8dp"
+                    android:layout_height="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenAny"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="54dp"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:maxLines="1"
+                    android:text="@string/open_any"
+                    android:textColor="@color/primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeMaxTextSize="15sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@color/primary_soft"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ============ 문서 만들기 · 변환 ============ -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginLeft="2dp"
+            android:includeFontPadding="false"
+            android:text="@string/home_section_tools"
+            android:textColor="@color/ink_soft"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- 1행: 카메라 스캔 · 사진 → PDF -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnCameraScan"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_icon_circle">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/home_tile_scan_title"
+                            android:src="@drawable/ic_ui_scan" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:text="@string/home_tile_scan_title"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:lineSpacingExtra="1dp"
+                        android:text="@string/home_tile_scan_desc"
+                        android:textColor="@color/ink_soft"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="1dp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnPhotosToPdf"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_icon_circle">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/home_tile_gallery_title"
+                            android:src="@drawable/ic_ui_gallery" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:text="@string/home_tile_gallery_title"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:lineSpacingExtra="1dp"
+                        android:text="@string/home_tile_gallery_desc"
+                        android:textColor="@color/ink_soft"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 2행: 글자 추출 → 한글 · PDF 합치기/빼기 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnOcrHwpx"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_icon_circle_teal">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/home_tile_ocr_title"
+                            android:src="@drawable/ic_ui_ocr" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:text="@string/home_tile_ocr_title"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:lineSpacingExtra="1dp"
+                        android:text="@string/home_tile_ocr_desc"
+                        android:textColor="@color/ink_soft"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="1dp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnPdfTools"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="@string/pdf_tools_button"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_icon_circle_amber">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/home_tile_merge_title"
+                            android:src="@drawable/ic_ui_merge" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:text="@string/home_tile_merge_title"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:lineSpacingExtra="1dp"
+                        android:text="@string/home_tile_merge_desc"
+                        android:textColor="@color/ink_soft"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 공사업 면허 체크리스트 (기본 내장 문서) -->
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnChecklist"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:minHeight="56dp"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:singleLine="true"
-            android:maxLines="1"
-            android:text="@string/checklist_button"
-            android:textColor="@color/primary"
-            android:textSize="19sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="14sp"
-            app:autoSizeMaxTextSize="19sp"
-            app:autoSizeStepGranularity="1sp"
-            app:backgroundTint="@color/primary_light"
-            app:cornerRadius="14dp" />
+            android:clickable="true"
+            android:contentDescription="@string/checklist_button"
+            android:focusable="true"
+            app:cardBackgroundColor="@color/card"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/card_stroke"
+            app:strokeWidth="1dp">
 
-        <!-- v1.7.2: 지문 잠금 켜기/끄기 (첫 화면에서 언제든) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLockToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginTop="10dp"
-            android:minHeight="44dp"
-            android:paddingLeft="14dp"
-            android:paddingRight="14dp"
-            android:singleLine="true"
-            android:text="@string/lock_toggle_off"
-            android:textColor="@color/primary"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/primary_light"
-            app:cornerRadius="12dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenPdf"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:minHeight="96dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:singleLine="true"
-            android:maxLines="1"
-            android:text="@string/open_pdf"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="18sp"
-            app:autoSizeMaxTextSize="24sp"
-            app:autoSizeStepGranularity="1sp"
-            app:backgroundTint="@color/primary"
-            app:cornerRadius="18dp" />
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_icon_circle_amber">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenHwpx"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:minHeight="96dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:singleLine="true"
-            android:maxLines="1"
-            android:text="@string/open_hwpx"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="17sp"
-            app:autoSizeMaxTextSize="24sp"
-            app:autoSizeStepGranularity="1sp"
-            app:backgroundTint="@color/primary"
-            app:cornerRadius="18dp" />
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/home_tile_checklist_title"
+                        android:src="@drawable/ic_ui_checklist" />
+                </FrameLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenAny"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:minHeight="84dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:singleLine="true"
-            android:maxLines="1"
-            android:text="@string/open_any"
-            android:textColor="@color/primary"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="18sp"
-            app:autoSizeMaxTextSize="22sp"
-            app:autoSizeStepGranularity="1sp"
-            app:backgroundTint="@color/primary_light"
-            app:cornerRadius="18dp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="12dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPhotosToPdf"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:minHeight="84dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:singleLine="true"
-            android:maxLines="1"
-            android:text="@string/photos_to_pdf"
-            android:textColor="@color/primary"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="16sp"
-            app:autoSizeMaxTextSize="22sp"
-            app:autoSizeStepGranularity="1sp"
-            app:backgroundTint="@color/primary_light"
-            app:cornerRadius="18dp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:text="@string/home_tile_checklist_title"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
-        <!-- v2.0.0: PDF 합치기 · 페이지 골라 빼기 -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPdfTools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:minHeight="84dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:singleLine="true"
-            android:maxLines="1"
-            android:text="@string/pdf_tools_button"
-            android:textColor="@color/primary"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="16sp"
-            app:autoSizeMaxTextSize="22sp"
-            app:autoSizeStepGranularity="1sp"
-            app:backgroundTint="@color/primary_light"
-            app:cornerRadius="18dp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:singleLine="true"
+                        android:text="@string/home_tile_checklist_desc"
+                        android:textColor="@color/ink_soft"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
+                    android:textColor="@color/primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============ 최근에 본 문서 ============ -->
         <LinearLayout
             android:id="@+id/recentSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
+            android:layout_marginTop="24dp"
             android:orientation="vertical"
             android:visibility="gone">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/recent_section_title"
+                android:layout_marginLeft="2dp"
+                android:includeFontPadding="false"
+                android:text="@string/home_recent_title"
                 android:textColor="@color/ink"
-                android:textSize="23sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:layout_marginLeft="2dp"
                 android:lineSpacingExtra="2dp"
                 android:text="@string/recent_section_hint"
-                android:textColor="@color/ink_muted"
-                android:textSize="16sp" />
+                android:textColor="@color/ink_soft"
+                android:textSize="13sp" />
 
             <EditText
                 android:id="@+id/etRecentSearch"
@@ -287,7 +618,7 @@
                 android:background="@drawable/bg_search_input"
                 android:drawableStart="@drawable/ic_magnify"
                 android:drawablePadding="8dp"
-                android:drawableTint="@color/ink_muted"
+                android:drawableTint="@color/ink_soft"
                 android:hint="@string/recent_search_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
@@ -296,8 +627,8 @@
                 android:paddingRight="14dp"
                 android:singleLine="true"
                 android:textColor="@color/ink"
-                android:textColorHint="@color/ink_muted"
-                android:textSize="18sp" />
+                android:textColorHint="@color/ink_soft"
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/tvRecentEmpty"
@@ -306,8 +637,8 @@
                 android:layout_marginTop="10dp"
                 android:padding="10dp"
                 android:text="@string/recent_search_empty_default"
-                android:textColor="@color/ink_muted"
-                android:textSize="17sp"
+                android:textColor="@color/ink_soft"
+                android:textSize="15sp"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -315,9 +646,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_recent_card"
+                android:background="@drawable/bg_app_card"
                 android:orientation="vertical"
-                android:padding="4dp" />
+                android:padding="6dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

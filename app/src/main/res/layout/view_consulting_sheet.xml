@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/bg"
+    android:background="@color/card"
     android:fillViewport="true">
 
     <LinearLayout
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/consult_brand_line"
-            android:textColor="@color/ink_muted"
+            android:textColor="@color/ink_soft"
             android:textSize="15sp" />
 
         <LinearLayout
@@ -98,7 +98,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/consult_phone_label"
-                android:textColor="@color/ink_muted"
+                android:textColor="@color/ink_soft"
                 android:textSize="15sp" />
 
             <TextView
@@ -145,7 +145,7 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="@string/consult_kakao_hint"
-            android:textColor="@color/ink_muted"
+            android:textColor="@color/ink_soft"
             android:textSize="13sp" />
 
         <!-- v2.0.0: 공사업 면허 체크리스트 기본 문서 · 새빛노트 블로그 -->
@@ -202,7 +202,7 @@
             android:gravity="center"
             android:minHeight="48dp"
             android:text="@string/consult_close"
-            android:textColor="@color/ink_muted"
+            android:textColor="@color/ink_soft"
             android:textSize="16sp" />
     </LinearLayout>
 </ScrollView>

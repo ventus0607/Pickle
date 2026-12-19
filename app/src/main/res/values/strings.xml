@@ -370,4 +370,77 @@
     <string name="stamp_option_white_contrast">흰 배경 지우기 + 진하게 (대비 보정)</string>
     <string name="stamp_option_original">원본 그대로 (배경 유지)</string>
     <string name="stamp_processing">도장·서명을 준비하는 중이에요…</string>
+
+    <!-- v2.1.0: 첫 화면 UI 리뉴얼 -->
+    <string name="home_subtitle">PDF · 한글 · 엑셀 · 워드 · 스캔</string>
+    <string name="home_section_open">문서 열기</string>
+    <string name="home_section_tools">문서 만들기 · 변환</string>
+    <string name="home_section_saebit">새빛컨설팅</string>
+    <string name="home_tile_scan_title">카메라 스캔</string>
+    <string name="home_tile_scan_desc">서류를 연달아 찍어 PDF로</string>
+    <string name="home_tile_gallery_title">사진 → PDF</string>
+    <string name="home_tile_gallery_desc">여러 장 보정해 한 PDF로</string>
+    <string name="home_tile_ocr_title">글자 추출 → 한글</string>
+    <string name="home_tile_ocr_desc">사진 속 글자를 .hwpx로</string>
+    <string name="home_tile_merge_title">PDF 합치기 · 빼기</string>
+    <string name="home_tile_merge_desc">합치거나 원하는 쪽만 남기기</string>
+    <string name="home_tile_checklist_title">공사업 면허 체크리스트</string>
+    <string name="home_tile_checklist_desc">전기·통신·소방·전문건설 서류 3쪽</string>
+    <string name="home_recent_title">최근에 본 문서</string>
+    <string name="home_recent_hint">누르면 바로 열려요 · ⭐는 맨 위에 고정 · ✕는 목록에서 지우기</string>
+
+    <!-- v2.1.0: 카메라 연속 스캔 -->
+    <string name="scan_title">문서 스캔</string>
+    <string name="scan_title_ocr">글자 추출용 사진 찍기</string>
+    <string name="scan_hint">찍을 때마다 차례로 쌓여요. 서류가 화면 안에 꽉 차게, 그림자가 지지 않게 찍어 주세요.</string>
+    <string name="scan_hint_ocr">글자를 읽을 사진을 연달아 찍어 주세요. 다 찍으면 ‘글자 인식’을 누릅니다.</string>
+    <string name="scan_empty">아직 찍은 장이 없어요.\n아래 버튼으로 첫 장을 찍어 주세요.</string>
+    <string name="scan_capture_first">📷 카메라로 찍기</string>
+    <string name="scan_capture_more">📷 다음 장 찍기</string>
+    <string name="scan_gallery_add">🖼️ 갤러리에서 추가</string>
+    <string name="scan_done_pdf">완료 (%1$d장) · 보정/순서</string>
+    <string name="scan_done_ocr">글자 인식 (%1$d장)</string>
+    <string name="scan_count">찍은 사진 %1$d장</string>
+    <string name="scan_remove_desc">%1$d번째 사진 빼기</string>
+    <string name="scan_camera_no_app">이 기기에서 카메라 앱을 찾지 못했어요.</string>
+    <string name="scan_camera_failed">사진을 찍지 못했어요. 다시 시도해 주세요.</string>
+    <string name="scan_pick_failed">사진을 가져오지 못했어요.</string>
+    <string name="scan_pages_hint">✕를 누르면 그 사진을 뺄 수 있어요. 다 찍었으면 오른쪽 ‘완료’를 누르세요.</string>
+
+    <!-- v2.1.0: 사진 보정 필터 · 순서 -->
+    <string name="photo_order_title_v21">보정 · 순서</string>
+    <string name="photo_order_hint_v21">사진이 PDF에 들어갈 순서예요. 아래 보정 필터를 누르면 기울기·대비·선명도가 자동으로 맞춰져요. 한 장이 A4 한 쪽에 들어갑니다.</string>
+    <string name="filter_label">보정 필터</string>
+    <string name="filter_original">원본</string>
+    <string name="filter_document">문서 선명</string>
+    <string name="filter_gray">흑백 스캔</string>
+    <string name="photo_order_make_pdf">PDF 만들기 (%1$d장)</string>
+    <string name="photo_order_filter_desc">보정 필터 선택</string>
+
+    <!-- v2.1.0: 글자 추출(OCR) → 한글(.hwpx) -->
+    <string name="ocr_title">글자 추출 → 한글(.hwpx)</string>
+    <string name="ocr_review_title">글자 추출 결과</string>
+    <string name="ocr_review_hint">사진에서 글자를 읽었어요. 틀린 글자를 눌러 고친 뒤 한글 파일로 만드세요. 표는 자동으로 표로 정리돼요.</string>
+    <string name="ocr_reading">%1$d / %2$d쪽 글자를 읽는 중이에요…</string>
+    <string name="ocr_page_label">%1$d쪽</string>
+    <string name="ocr_status">%1$d쪽 · %2$d자</string>
+    <string name="ocr_make_hwpx">한글(.hwpx)로 만들기</string>
+    <string name="ocr_making">한글 파일을 만드는 중이에요…</string>
+    <string name="ocr_engine_unavailable">글자 인식 엔진을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="ocr_nothing_recognized">글자를 찾지 못했어요. 더 밝고 또렷하게 다시 찍어 주세요.</string>
+    <string name="ocr_failed">글자를 읽지 못했어요. 사진을 확인하고 다시 시도해 주세요.</string>
+    <string name="ocr_ready_title">📝 한글(.hwpx) 파일을 만들었어요</string>
+    <string name="ocr_ready_body">%1$s (%2$s · %3$d쪽)\n\n바로 열어 보거나, 카카오톡·문자로 보내거나, 폰에 저장할 수 있어요.</string>
+    <string name="ocr_open">열어보기</string>
+    <string name="ocr_output_name">글자추출-%1$s.hwpx</string>
+    <string name="ocr_save_ok">폰에 저장했어요.</string>
+    <string name="ocr_save_failed">저장하지 못했어요.</string>
+    <string name="ocr_camera_option">📷 카메라로 찍어 글자 추출</string>
+    <string name="ocr_gallery_option">🖼️ 갤러리 사진에서 글자 추출</string>
+    <string name="ocr_pick_title">글자 추출할 사진 고르기</string>
+    <string name="ocr_pick_hint">글자를 읽을 사진을 고르세요. 여러 장을 고르면 한 문서로 이어서 정리돼요.</string>
+    <string name="ocr_pick_next">다음 (%1$d장) · 글자 인식</string>
+    <string name="ocr_pick_next_zero">다음 (0장) · 글자 인식</string>
+    <string name="ocr_share_title">한글 파일 공유</string>
+    <string name="ocr_page_image_desc">%1$d쪽 사진</string>
 </resources>

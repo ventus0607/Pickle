@@ -5,14 +5,14 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 16 (API 36)
 - 패키지: `com.saebit.viewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v2.0.0** (versionCode 16)
+- 현재 버전: **v2.1.0** (versionCode 17)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v2.0.0.apk](https://github.com/ventus0607/Pickle/releases/download/v2.0.0/SaebitViewer-v2.0.0.apk)
+- 최신 APK: [SaebitViewer-v2.1.0.apk](https://github.com/ventus0607/Pickle/releases/download/v2.1.0/SaebitViewer-v2.1.0.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v2.0.0은 v1.9.0·v1.8.1·v1.8·v1.7.3·v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.8.1 이상이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
+- v2.1.0은 v2.0.0·v1.9.0·v1.8.1 이하와 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, 이미 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다. (패키지 이름은 v2.0.0부터 `com.saebit.viewer`)
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -23,6 +23,10 @@
 | 기능 | 설명 |
 |---|---|
 | 파일 열기 | `ACTION_OPEN_DOCUMENT`로 `.pdf`, `.hwp`, `.hwpx`, `.xlsx`, `.xls`, `.csv`, `.docx`, `.txt`, `.zip` 선택. 다른 앱에서 공유(`ACTION_SEND`)·열기(`ACTION_VIEW`)도 지원 |
+| 📷 카메라 연속 스캔 → PDF (v2.1.0) | 첫 화면 **`카메라 스캔`** 타일 → 시스템 카메라로 서류를 **1장~여러 장 연속 촬영**(`다음 장 찍기`, 띠에 번호순으로 쌓임, ✕로 빼기, `갤러리에서 추가`) → `완료` → **보정 · 순서** 화면에서 **`원본` / `문서 선명` / `흑백 스캔`** 필터 선택(기울기 자동 보정 ±8° · 대비/레벨 · 샤프닝 · Otsu 흑백 이진화 — 썸네일이 바로 바뀌어 확인 가능) → 순서·90° 회전 정리 → **`PDF 만들기`** → A4 한 쪽씩 담긴 PDF 생성·뷰어 열기(공유·인쇄·저장). 갤러리 사진 선택도 같은 보정·순서 파이프라인을 거침 |
+| 🔤 글자 추출(OCR) → 한글 `.hwpx` (v2.1.0) | 첫 화면 **`글자 추출 → 한글`** 타일 → `카메라로 찍어 글자 추출` 또는 `갤러리 사진에서 글자 추출` → **Google ML Kit Text Recognition Korean(bundled, 오프라인)** 으로 한글·영문·숫자 인식 → 쪽마다 사진 미리보기 + **고칠 수 있는 글자 상자** → **`한글(.hwpx)로 만들기`**. 간격이 넓은 줄은 **표**로 묶고 단어 위치로 열을 채우며, 줄·문단·쪽 나눔·소제목을 살려 표준 HWPX(`mimetype` 저장 + `Contents/header.xml`·`section0.xml`·`content.hpf` 등) 생성 → **열어보기 / 공유 / 폰에 저장**. 만든 파일은 앱 뷰어로 표·글자가 그대로 보이고 `HwpxParser` 왕복 테스트로 검증 |
+| 풀 로고 · 아이콘 통일 (v2.1.0) | `SAEBIT CONSULTING` 글자까지 들어간 **풀 로고**를 런처 아이콘(레거시·원형·적응형 전경 전 해상도), Play 스토어 512 아이콘, 첫 화면 왼쪽 맨 위 헤더 로고에 통일 적용 |
+| UI 리뉴얼 (v2.1.0) | 첫 화면을 **`문서 열기`**(PDF·한글·모든 파일)와 **`문서 만들기 · 변환`**(카메라 스캔 · 사진→PDF · 글자 추출→한글 · PDF 합치기/빼기) 2×2 타일 + 면허 체크리스트 카드 + 최근 문서 카드로 재구성. 문서 보기·PDF 도구·사진 선택·보정/순서·상담 시트 모두 흰 상단 바·둥근 카드·밝은 상태 표시줄로 통일 |
 | 카톡·문자 첨부파일 | 카카오톡·삼성 메시지의 `content://`/`file://` 첨부파일을 열 때 **앱 선택 목록에 뜸**. 확장자가 숨겨진 URI도 표시 이름 + 매직 바이트(`%PDF`, ZIP `PK`, OLE2 `D0 CF 11 E0` + `HWP Document File`/`Workbook`)로 형식을 판별 |
 | 엑셀 뷰어 (v1.6) | `.xlsx`(OOXML)와 `.xls`(BIFF8/OLE2)를 직접 파싱해 **시트별 A4 표**로 표시. 상단에 시트 목록(눌러서 이동), **셀 병합(colspan/rowspan)·열 너비·셀 배경·굵은 글씨·가로 정렬**, 숫자 포맷(`#,##0`, `₩#,##0`, `0.0%`, `yyyy-mm-dd`, `"원"` 등)을 엑셀 화면 그대로 표시. 표가 넓으면 페이지 안에서 **가로 스크롤** |
 | 워드 뷰어 (v1.6) | `.docx`의 문단·제목(Heading 1~6)·정렬·들여쓰기·줄 간격, **굵게/기울임/밑줄/취소선/글자색/형광색/글자 크기**, 글머리표·번호 목록, **표(병합·열 너비·셀 배경)**, 하이퍼링크, 본문 그림(내장 data URI)까지 HTML로 변환 |
@@ -59,7 +63,7 @@
 | PDF 뷰어 | `PdfRenderer` 고해상도 렌더링 + **핀치 줌(1~5배)·드래그**, 쪽마다 **사진 속 링크 보기** 버튼(링크 목록). v1.7부터 PDFBox 글자 좌표 레이어로 찾기 강조·길게 눌러 선택·복사·펜 지원 |
 | HWP/HWPX 뷰어 | 한글 5.0 바이너리(`.hwp`)와 `.hwpx`를 **A4 흰 종이 카드**로 렌더링. 문단 정렬·글자 크기/색/굵기/밑줄/취소선, 표 병합·열 너비·셀 배경·테두리, 본문 이미지, 문서 속 링크 |
 | 큰 글씨 UI | 버튼 54~96dp, 글씨 15~26sp, 고대비. 버튼 글씨는 좁은 화면에서도 한 줄 자동 맞춤 |
-| 브랜드 | 런처 아이콘은 원본 전체 로고(심볼 + `SAEBIT CONSULTING`), 첫 화면은 [로고 + ‘새빛 문서 뷰어’ 한 줄] → [열기 버튼 4개] → [최근 목록] |
+| 브랜드 (v2.1.0) | 런처 아이콘·Play 아이콘·첫 화면 헤더 모두 **풀 로고(문양 + `SAEBIT CONSULTING`)** 로 통일. 첫 화면은 [풀 로고 + ‘새빛 문서 뷰어’] → [브랜드 바] → [`문서 열기` 카드] → [`문서 만들기 · 변환` 2×2 타일] → [체크리스트 카드] → [최근 목록] |
 
 ## 폴더 구조
 
@@ -85,6 +89,13 @@ MomDocViewer/
       │  │  ├─ ChecklistDoc.kt       # (v2.0.0) 기본 내장 면허 체크리스트 PDF 꺼내기·뷰어 열기(단위 테스트)
       │  │  ├─ PdfToolkit.kt         # (v2.0.0) PDF 합치기·페이지 골라 빼기 (PDFBox, 단위 테스트)
       │  │  ├─ PdfToolsActivity.kt   # (v2.0.0) PDF 합치기·쪽별 썸네일 선택 화면
+      │  │  ├─ ScanFilter.kt         # (v2.1.0) 원본·문서 선명·흑백 스캔 필터 + 기울기 자동 보정·레벨·Otsu 계산(단위 테스트)
+      │  │  ├─ ScanCaptureActivity.kt # (v2.1.0) 카메라 연속 촬영·갤러리 추가 화면
+      │  │  ├─ OcrModels.kt          # (v2.1.0) OCR 결과 모델 + 표/문단 배치 분석 OcrLayout(단위 테스트)
+      │  │  ├─ OcrEngine.kt          # (v2.1.0) ML Kit Korean(bundled) 글자 인식기 래퍼
+      │  │  ├─ HwpDocument.kt        # (v2.1.0) OCR 결과를 한글 문서 블록(문단·표)으로 담는 모델
+      │  │  ├─ HwpxWriter.kt         # (v2.1.0) 문단·표 → 표준 HWPX ZIP 생성(뼈대 패치, 순수 Kotlin·단위 테스트)
+      │  │  ├─ OcrReviewActivity.kt  # (v2.1.0) 글자 추출 결과 편집·한글(.hwpx) 생성·공유·저장·열기 화면
       │  │  ├─ AppFonts.kt            # (v1.8) Pretendard Regular/Medium/Bold 글꼴 도우미
       │  │  ├─ DocumentActivity.kt    # 보기·검색(정확 강조)·글자 선택 복사·펜·제목 편집·공유·인쇄·PDF 변환·ZIP 목록
       │  │  ├─ FileTypeDetector.kt    # PDF/HWP/HWPX/XLSX/XLS/CSV/DOCX/TXT/ZIP 판별
@@ -123,8 +134,11 @@ MomDocViewer/
       │     ├─ layout/ activity_main.xml, activity_document.xml, item_recent.xml, activity_photo_order.xml, activity_photo_picker.xml (v1.8), item_picker_selected.xml (v1.8), view_consulting_sheet.xml (v1.9.0), activity_pdf_tools.xml (v2.0.0)
       │     ├─ font/ pretendard_regular.ttf, pretendard_medium.ttf, pretendard_bold.ttf, pretendard.xml  # (v1.8) Pretendard OFL-1.1
       │     ├─ assets/fonts/Pretendard-OFL.txt  # (v1.8) 글꼴 라이선스 사본(APK에 포함)
-      │     ├─ assets/ 새빛컨설팅_공사업면허_체크리스트.pdf (+ ASCII 사본 saebit_license_checklist.pdf)  # (v2.0.0) 기본 내장 체크리스트
-      │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7) / stamp_camera(v2.0.0)
+      │     ├─ layout/ activity_scan_capture.xml (v2.1.0), activity_ocr_review.xml (v2.1.0), item_scan_page.xml (v2.1.0)
+      │     ├─ drawable-*/ ic_ui_*.png (v2.1.0 타일 아이콘), ic_saebit_logo.png (v2.1.0 풀 로고 헤더)
+      │     ├─ assets/ 새빛컨설팅_공사업면허_체크리스트.pdf (+ ASCII saebit_license_checklist.pdf)  # (v2.0.0) 기본 내장 체크리스트
+      │     ├─ assets/hwpx_skeleton.hwpx  # (v2.1.0) 한컴 빈 문서 뼈대 — OCR→HWPX 생성에 사용
+      │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7) / stamp_camera(v2.0.0) / scan_camera(v2.1.0)
       │     └─ drawable/… values/…    # 배경·뱃지 드로어블, 색/문자열/테마
       └─ test/
          ├─ java/com/saebit/viewer/
@@ -144,7 +158,9 @@ MomDocViewer/
          │  ├─ PhotoShareTest.kt / PhotoCacheTest.kt  # (v1.8.1) URI 권한 전달·복사본 이름/정리 규칙 검증
          │  ├─ ConsultingInfoTest.kt  # (v1.9.0) 업무 안내 문구·전화/카톡 주소·브랜드 바·시트 연결 검증
          │  ├─ PdfToolkitTest.kt / HwpxRealChecklistTest.kt / StampImageV2Test.kt / V2FeaturesTest.kt  # (v2.0.0) PDF 합치기·추출, 실제 HWPX 표, 도장 옵션, 4대 기능 연결 검증
-         └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf, sample-scaled-hwp.pdf 포함)
+         │  ├─ HwpxWriterTest.kt  # (v2.1.0) HWPX 생성 → HwpxParser 왕복, OCR 표/문단 배치, 스캔 필터·기울기 계산 검증
+         │  ├─ V21FeaturesTest.kt # (v2.1.0) 버전·ML Kit·풀 로고·홈 타일·스캔/OCR 연결·리소스 무결성 검증
+         └─ resources/  # generate.py로 만든 테스트 문서들 + hwpx_skeleton.hwpx (v2.1.0)
 ```
 
 ## 빌드 방법
@@ -180,24 +196,25 @@ python3 tools/test-fixtures/generate.py
 - 키가 바뀌면 폰에 설치된 앱을 지우기 전에는 업데이트가 되지 않습니다(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). `keystore/archive/saebit-viewer-alt-30e8ac.jks`는 v1.4~v1.6을 서명했던 키의 기록용 사본입니다.
 - **Play Store 업로드용 AAB**: `fixed` 키는 인증서가 `CN=Android Debug`라 Play Console이 업로드를 거부하므로, `keystore/saebit-viewer-play-upload.jks`(별칭 `saebit-upload`, `CN=Saebit Consulting`)를 따로 만들어 두었습니다. 다만 `-PplayUpload`를 붙여 빌드할 때만 이 키를 쓰고, 평소 `bundleRelease`/APK 빌드는 기존 `fixed` 키 그대로입니다.
   ```
-  SAEBIT_PLAY_UPLOAD_KEYSTORE="$SAEBIT_PLAY_UPLOAD_KEYSTORE" ./gradlew --offline bundleRelease -PplayUpload
+  SAEBIT_PLAY_UPLOAD_KEYSTORE="$SAEBIT_PLAY_UPLOAD_KEYSTORE" ./gradlew bundleRelease -PplayUpload
   ```
   키스토어 비밀번호는 볼트의 `SAEBIT_PLAY_UPLOAD_KEYSTORE`에 보관되어 있습니다(저장소에 커밋하지 않음).
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v2.0.0.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v2.1.0.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - 예전 버전이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
    - v1.4·v1.5·v1.6이 깔려 있어 “앱이 설치되지 않음”이 뜨면, **새빛 뷰어를 한 번 삭제한 뒤** 이 파일을 설치하세요. 그 다음부터는 삭제 없이 업데이트됩니다.
-3. 홈 화면의 **새빛 뷰어** 아이콘을 누르면 큰 버튼들이 보입니다.
+3. 홈 화면의 **새빛 뷰어** 아이콘을 누르면 풀 로고와 카드형 버튼들이 보입니다.
    - 맨 위 로고 아래 **한 줄 브랜드 바**(`전기·소방·통신·전문건설 면허 컨설팅`)를 누르면 **새빛컨설팅 업무 안내**(상호·업무·대표전화 02-858-0775·카카오톡 상담)가 열립니다. 옆의 노란 **`💬 카톡 상담`** 버튼은 누르면 바로 카카오톡 상담으로 연결됩니다.
-   - 📄 **PDF 파일 열기**
-   - 📝 **한글(HWP·HWPX) 파일 열기**
-   - 📂 **모든 파일 열기** (엑셀·워드·텍스트·ZIP도 여기서)
-   - 🖼️ **사진 여러 장 → PDF 하나로**
-   - 📑 **PDF 합치기 · 페이지 골라 빼기** — PDF 여러 개를 순서대로 하나로 합치거나, PDF 하나에서 남길 페이지만 골라 새 PDF로 뺍니다
-   - 📋 **공사업 면허 체크리스트 보기** — 앱에 들어 있는 3쪽 체크리스트를 바로 엽니다
+   - **문서 열기**: 📄 **PDF 파일 열기** / 📝 **한글(HWP·HWPX) 파일 열기** / 📂 **모든 파일 열기** (엑셀·워드·텍스트·ZIP도 여기서)
+   - **문서 만들기 · 변환** (2×2 타일)
+     - 📷 **카메라 스캔** — 서류를 연달아 찍어 → `보정 · 순서`에서 `원본`/`문서 선명`/`흑백 스캔` 필터와 순서·회전을 고른 뒤 **PDF 만들기**
+     - 🖼️ **사진 → PDF** — 휴대폰 사진 여러 장을 같은 보정·순서 화면에서 정리해 한 PDF로
+     - 🔤 **글자 추출 → 한글** — 카메라·갤러리 사진에서 글자를 읽어(오프라인 ML Kit 한국어) 고친 뒤 **`한글(.hwpx)로 만들기`** → 열어보기 / 공유 / 폰에 저장
+     - 📑 **PDF 합치기 · 빼기** — PDF 여러 개를 순서대로 하나로 합치거나, PDF 하나에서 남길 페이지만 골라 새 PDF로
+   - 📋 **공사업 면허 체크리스트** — 앱에 들어 있는 3쪽 체크리스트를 바로 엽니다
 4. 버튼 아래 **🕘 최근에 본 문서**가 보입니다.
    - 위의 **🔎 파일 이름으로 찾기**에 글자를 넣으면 원하는 문서만 남습니다.
    - 누르면 바로 열립니다. **☆는 ⭐(맨 위 고정)**, **✕는 목록에서 지우기**(원본은 지워지지 않음).
@@ -226,3 +243,4 @@ python3 tools/test-fixtures/generate.py
 - XLSX/XLS/DOCX/CSV/ZIP 파싱: 이 저장소에서 직접 구현(외부 라이브러리 없음, JDK/Android 기본 XML·ZIP API 사용)
 - UI: AndroidX / Material Components (Apache License 2.0)
 - 앱 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (v1.3.9, SIL Open Font License 1.1 · 라이선스 전문 `app/src/main/assets/fonts/Pretendard-OFL.txt`)
+- 사진·스캔 글자 추출(OCR): [Google ML Kit Text Recognition Korean (bundled)](https://developers.google.com/ml-kit/vision/text-recognition/v2/android) (`com.google.mlkit:text-recognition-korean:16.0.1`, ML Kit Terms of Service · 모델 내장으로 오프라인 동작)

@@ -52,6 +52,8 @@ class PhotoPickerActivity : AppCompatActivity() {
     private lateinit var pickerPanel: LinearLayout
     private lateinit var tvPanelTitle: TextView
     private lateinit var tvPanelBody: TextView
+    private lateinit var tvPickerTitle: TextView
+    private lateinit var tvPickerHint: TextView
     private lateinit var btnPickerGrant: MaterialButton
     private lateinit var btnPickerSystem: MaterialButton
     private lateinit var tvStripEmpty: TextView
@@ -62,6 +64,7 @@ class PhotoPickerActivity : AppCompatActivity() {
     private lateinit var adapter: PhotoAdapter
     private val selection = PhotoSelectionState(MainActivity.MAX_PHOTOS)
     private var photos: List<GalleryPhoto> = emptyList()
+    private var purpose: String = PURPOSE_PDF
 
     private val worker = Executors.newSingleThreadExecutor()
     private val thumbPool = Executors.newFixedThreadPool(2)
@@ -117,6 +120,13 @@ class PhotoPickerActivity : AppCompatActivity() {
         pickerPanel = findViewById(R.id.pickerPanel)
         tvPanelTitle = findViewById(R.id.tvPickerPanelTitle)
         tvPanelBody = findViewById(R.id.tvPickerPanelBody)
+        tvPickerTitle = findViewById(R.id.tvPickerTitle)
+        tvPickerHint = findViewById(R.id.tvPickerHint)
+        purpose = intent.getStringExtra(EXTRA_PURPOSE) ?: PURPOSE_PDF
+        if (purpose == PURPOSE_OCR) {
+            tvPickerTitle.text = getString(R.string.ocr_pick_title)
+            tvPickerHint.text = getString(R.string.ocr_pick_hint)
+        }
         btnPickerGrant = findViewById(R.id.btnPickerGrant)
         btnPickerSystem = findViewById(R.id.btnPickerSystem)
         tvStripEmpty = findViewById(R.id.tvPickerStripEmpty)
@@ -357,7 +367,12 @@ class PhotoPickerActivity : AppCompatActivity() {
 
     private fun updateNextButton() {
         val count = selection.count()
-        btnPickerNext.text = getString(R.string.photo_picker_next, count)
+        btnPickerNext.text = if (purpose == PURPOSE_OCR) {
+            if (count > 0) getString(R.string.ocr_pick_next, count)
+            else getString(R.string.ocr_pick_next_zero)
+        } else {
+            getString(R.string.photo_picker_next, count)
+        }
         btnPickerNext.isEnabled = count > 0
         btnPickerNext.alpha = if (count > 0) 1f else 0.5f
     }
@@ -505,7 +520,13 @@ class PhotoPickerActivity : AppCompatActivity() {
                     ).show()
                 }
                 try {
-                    orderLauncher.launch(PhotoOrderActivity.intent(this, plan.uris))
+                    if (purpose == PURPOSE_OCR) {
+                        // v2.1.0: 고른 사진을 글자 추출(OCR) 화면으로 바로 넘긴다.
+                        startActivity(OcrReviewActivity.intent(this, plan.uris))
+                        finish()
+                    } else {
+                        orderLauncher.launch(PhotoOrderActivity.intent(this, plan.uris))
+                    }
                 } catch (_: Exception) {
                     Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
                 }
@@ -579,10 +600,16 @@ class PhotoPickerActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_PURPOSE = "picker_purpose"
+        const val PURPOSE_PDF = "pdf"
+        const val PURPOSE_OCR = "ocr"
         private const val GRID_COLUMNS = 3
         private const val THUMB_TARGET_WIDTH = 384
         private const val THUMB_CACHE_KB = 24 * 1024
         private const val STATE_SELECTED = "picker_selected_uris"
         private const val PREPARE_TOAST_THRESHOLD = 6
+
+        fun intent(context: android.content.Context, purpose: String): Intent =
+            Intent(context, PhotoPickerActivity::class.java).putExtra(EXTRA_PURPOSE, purpose)
     }
 }

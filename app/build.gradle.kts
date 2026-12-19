@@ -11,8 +11,8 @@ android {
         applicationId = "com.saebit.viewer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 16
-        versionName = "2.0.0"
+        versionCode = 17
+        versionName = "2.1.0"
     }
 
     // 서명키 고정 (설치 오류 방지)
@@ -120,6 +120,9 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // HWP 5.0 (.hwp, OLE2 binary) reader - hwplib bundles a relocated Apache POI (Apache 2.0)
     implementation("kr.dogfoot:hwplib:1.1.11")
+    // v2.1.0: 사진·스캔 글자 추출(OCR) — 한국어 모델이 앱에 포함된(bundled) ML Kit Text Recognition
+    // (오프라인에서도 동작, 모델을 따로 내려받지 않음. ML Kit Terms of Service)
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
 
     testImplementation("junit:junit:4.13.2")
 }

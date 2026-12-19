@@ -19,4 +19,8 @@
     <cache-path
         name="stamp_camera"
         path="stamp_camera/" />
+    <!-- v2.1.0: 카메라 연속 스캔으로 찍은 서류 사진을 카메라 앱에 넘길 때 -->
+    <cache-path
+        name="scan_camera"
+        path="scan_camera/" />
 </paths>

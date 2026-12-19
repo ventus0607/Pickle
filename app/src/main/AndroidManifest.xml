@@ -52,6 +52,18 @@
             android:exported="false"
             android:label="@string/pdf_tools_merge_title" />
 
+        <!-- v2.1.0: 카메라 연속 스캔 화면 -->
+        <activity
+            android:name=".ScanCaptureActivity"
+            android:exported="false"
+            android:label="@string/scan_title" />
+
+        <!-- v2.1.0: 글자 추출(OCR) 결과 · 한글(.hwpx) 만들기 화면 -->
+        <activity
+            android:name=".OcrReviewActivity"
+            android:exported="false"
+            android:label="@string/ocr_review_title" />
+
         <activity
             android:name=".DocumentActivity"
             android:exported="true"

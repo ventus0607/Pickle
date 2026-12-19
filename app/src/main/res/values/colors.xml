@@ -35,4 +35,15 @@
     <color name="kakao_yellow">#FEE500</color>
     <color name="kakao_yellow_pressed">#E6C800</color>
     <color name="kakao_ink">#3C1E1E</color>
+    <!-- v2.1.0: UI 리뉴얼 색 토큰 -->
+    <color name="app_bg">#F3F6FB</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_stroke">#E3E9F2</color>
+    <color name="ink_soft">#5B6575</color>
+    <color name="primary_soft">#EAF1FE</color>
+    <color name="teal_bg">#E3F6EF</color>
+    <color name="teal_ink">#0E7A5F</color>
+    <color name="amber_bg">#FFF3DE</color>
+    <color name="amber_ink">#9A5B00</color>
+    <color name="navy">#0F1E3D</color>
 </resources>

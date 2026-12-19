@@ -36,10 +36,16 @@ class PhotoOrderActivity : AppCompatActivity() {
     private lateinit var photoList: LinearLayout
     private lateinit var tvPhotoCount: TextView
     private lateinit var btnPhotoMake: MaterialButton
+    private lateinit var btnFilterOriginal: MaterialButton
+    private lateinit var btnFilterDocument: MaterialButton
+    private lateinit var btnFilterGray: MaterialButton
 
     private lateinit var state: PhotoOrderState
+    private var filter: ScanFilter = ScanFilter.ORIGINAL
     private val thumbs = HashMap<String, Bitmap>()
     private val rotatedThumbs = HashMap<String, Bitmap>()
+    private val filteredThumbs = HashMap<String, Bitmap>()
+    private val filtering = HashSet<String>()
     private val decoding = HashSet<String>()
     private val failed = HashSet<String>()
     private val worker = Executors.newSingleThreadExecutor()
@@ -55,6 +61,9 @@ class PhotoOrderActivity : AppCompatActivity() {
         photoList = findViewById(R.id.photoList)
         tvPhotoCount = findViewById(R.id.tvPhotoCount)
         btnPhotoMake = findViewById(R.id.btnPhotoMake)
+        btnFilterOriginal = findViewById(R.id.btnFilterOriginal)
+        btnFilterDocument = findViewById(R.id.btnFilterDocument)
+        btnFilterGray = findViewById(R.id.btnFilterGray)
         val btnCancel: MaterialButton = findViewById(R.id.btnPhotoCancel)
 
         val restored = savedInstanceState
@@ -66,6 +75,11 @@ class PhotoOrderActivity : AppCompatActivity() {
             val uris = intent.getStringArrayListExtra(EXTRA_URIS).orEmpty()
             uris.map { PhotoItem(it) }
         }
+        filter = if (restored != null) {
+            ScanFilter.fromName(restored.getString(BUNDLE_FILTER))
+        } else {
+            ScanFilter.fromName(intent.getStringExtra(EXTRA_FILTER))
+        }
         state = PhotoOrderState(initial)
         if (state.size() == 0) {
             finish()
@@ -74,15 +88,48 @@ class PhotoOrderActivity : AppCompatActivity() {
 
         btnCancel.setOnClickListener { finish() }
         btnPhotoMake.setOnClickListener { finishWithResult() }
+        btnFilterOriginal.setOnClickListener { setFilter(ScanFilter.ORIGINAL) }
+        btnFilterDocument.setOnClickListener { setFilter(ScanFilter.DOCUMENT) }
+        btnFilterGray.setOnClickListener { setFilter(ScanFilter.GRAYSCAN) }
+        updateFilterButtons()
         renderList()
         // v1.8.1: 아직 content:// 로 남아 있는 사진은 앱 개인 폴더로 복사해 두고 복사본을 쓴다.
         prepareLocalCopies()
+    }
+
+    private fun setFilter(next: ScanFilter) {
+        if (filter == next) return
+        filter = next
+        for (b in filteredThumbs.values) {
+            try {
+                if (!b.isRecycled) b.recycle()
+            } catch (_: Exception) {
+            }
+        }
+        filteredThumbs.clear()
+        filtering.clear()
+        updateFilterButtons()
+        renderList()
+    }
+
+    private fun updateFilterButtons() {
+        val pairs = listOf(
+            btnFilterOriginal to ScanFilter.ORIGINAL,
+            btnFilterDocument to ScanFilter.DOCUMENT,
+            btnFilterGray to ScanFilter.GRAYSCAN
+        )
+        for ((button, f) in pairs) {
+            val on = f == filter
+            button.setTextColor(ContextCompat.getColor(this, if (on) R.color.white else R.color.ink_soft))
+            button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, if (on) R.color.primary else R.color.card))
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(BUNDLE_URIS, ArrayList(state.items().map { it.uri }))
         outState.putIntArray(BUNDLE_TURNS, state.items().map { it.normalizedTurns }.toIntArray())
+        outState.putString(BUNDLE_FILTER, filter.name)
     }
 
     override fun onDestroy() {
@@ -104,8 +151,15 @@ class PhotoOrderActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }
+        for (b in filteredThumbs.values) {
+            try {
+                if (!b.isRecycled) b.recycle()
+            } catch (_: Exception) {
+            }
+        }
         thumbs.clear()
         rotatedThumbs.clear()
+        filteredThumbs.clear()
         super.onDestroy()
     }
 
@@ -119,6 +173,7 @@ class PhotoOrderActivity : AppCompatActivity() {
         val uris = items.map { it.uri }
         val data = PhotoShare.putUris(Intent(), EXTRA_URIS, uris)
             .putExtra(EXTRA_TURNS, items.map { it.normalizedTurns }.toIntArray())
+            .putExtra(EXTRA_FILTER, filter.name)
         setResult(RESULT_OK, data)
         finish()
     }
@@ -159,7 +214,7 @@ class PhotoOrderActivity : AppCompatActivity() {
         }
         btnPhotoMake.isEnabled = true
         btnPhotoMake.alpha = 1f
-        btnPhotoMake.text = getString(R.string.photo_order_make_count, items.size)
+        btnPhotoMake.text = getString(R.string.photo_order_make_pdf, items.size)
         tvPhotoCount.text = getString(R.string.photo_order_count, items.size)
 
         for ((index, item) in items.withIndex()) {
@@ -250,10 +305,22 @@ class PhotoOrderActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(180)
         ).apply { topMargin = dp(8) })
 
-        // Show cached thumbnail (rotated as chosen) or decode it in the background.
+        // Show cached thumbnail (rotated as chosen, filtered if a scan filter is selected).
         val cached = thumbs[item.uri]
         if (cached != null && !cached.isRecycled) {
-            image.setImageBitmap(rotatedThumb(cached, item.normalizedTurns))
+            val oriented = orientedThumb(cached, item.normalizedTurns)
+            if (filter == ScanFilter.ORIGINAL) {
+                image.setImageBitmap(oriented)
+            } else {
+                val key = filterKey(item)
+                val f = filteredThumbs[key]
+                if (f != null && !f.isRecycled) {
+                    image.setImageBitmap(f)
+                } else {
+                    image.setImageBitmap(oriented)
+                    requestFilteredThumb(item, cached, key)
+                }
+            }
         } else if (failed.contains(item.uri)) {
             tvFailed.visibility = View.VISIBLE
             tvFailed.setOnClickListener {
@@ -399,18 +466,74 @@ class PhotoOrderActivity : AppCompatActivity() {
         }
     }
 
+    /** 회전만 한 사본(원본 [base]는 그대로 둔다 — 필터 처리에 쓰기 위해). */
+    private fun orientedThumb(base: Bitmap, turns: Int): Bitmap {
+        val t = ((turns % 4) + 4) % 4
+        if (t == 0) return base
+        return try {
+            val matrix = android.graphics.Matrix().apply { postRotate(t * 90f) }
+            Bitmap.createBitmap(base, 0, 0, base.width, base.height, matrix, true)
+        } catch (_: Exception) {
+            base
+        }
+    }
+
+    private fun filterKey(item: PhotoItem): String = "${item.uri}#${item.normalizedTurns}#${filter.name}"
+
+    private fun requestFilteredThumb(item: PhotoItem, base: Bitmap, key: String) {
+        if (!filtering.add(key)) return
+        val turns = item.normalizedTurns
+        val f = filter
+        worker.execute {
+            val result = try {
+                val oriented = orientedThumb(base, turns)
+                val out = ScanFilters.apply(oriented, f)
+                if (oriented != base && oriented !== out) {
+                    try {
+                        oriented.recycle()
+                    } catch (_: Exception) {
+                    }
+                }
+                out
+            } catch (_: Throwable) {
+                null
+            }
+            runOnUiThread {
+                filtering.remove(key)
+                if (destroyed || result == null) {
+                    try {
+                        result?.recycle()
+                    } catch (_: Exception) {
+                    }
+                    return@runOnUiThread
+                }
+                if (f != filter) {
+                    try {
+                        result.recycle()
+                    } catch (_: Exception) {
+                    }
+                    return@runOnUiThread
+                }
+                filteredThumbs[key] = result
+                renderList()
+            }
+        }
+    }
+
     companion object {
         const val EXTRA_URIS = "photo_uris"
         const val EXTRA_TURNS = "photo_turns"
+        const val EXTRA_FILTER = "photo_filter"
         private const val BUNDLE_URIS = "state_uris"
         private const val BUNDLE_TURNS = "state_turns"
+        private const val BUNDLE_FILTER = "state_filter"
         private const val THUMB_WIDTH = 480
 
-        fun intent(context: Context, uris: List<String>): Intent =
+        fun intent(context: Context, uris: List<String>, filter: ScanFilter = ScanFilter.ORIGINAL): Intent =
             PhotoShare.putUris(
                 Intent(context, PhotoOrderActivity::class.java),
                 EXTRA_URIS,
                 uris
-            )
+            ).putExtra(EXTRA_FILTER, filter.name)
     }
 }

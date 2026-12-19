@@ -51,7 +51,8 @@ object ImagesToPdf {
         context: Context,
         items: List<PhotoItem>,
         outFile: File,
-        onProgress: ((done: Int, total: Int) -> Unit)? = null
+        onProgress: ((done: Int, total: Int) -> Unit)? = null,
+        filter: ScanFilter = ScanFilter.ORIGINAL
     ): Result {
         val document = PdfDocument()
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -60,11 +61,19 @@ object ImagesToPdf {
         try {
             for ((index, item) in items.withIndex()) {
                 val decoded = loadBitmap(context, Uri.parse(item.uri), TARGET_WIDTH)
-                val bitmap = decoded?.let { rotateQuarterTurns(it, item.normalizedTurns) }
+                val oriented = decoded?.let { rotateQuarterTurns(it, item.normalizedTurns) }
+                // v2.1.0: 원본·문서 선명·흑백 스캔 보정(기울기 자동 보정 포함)
+                var bitmap = oriented?.let { if (filter == ScanFilter.ORIGINAL) it else ScanFilters.apply(it, filter) }
                 if (bitmap == null) {
                     skipped++
                     onProgress?.invoke(index + 1, items.size)
                     continue
+                }
+                if (oriented != null && bitmap !== oriented) {
+                    try {
+                        oriented.recycle()
+                    } catch (_: Exception) {
+                    }
                 }
                 try {
                     val plan = PdfPageGeometry.pagePlan(bitmap.width, bitmap.height)

@@ -30,9 +30,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOpenPdf: MaterialButton
     private lateinit var btnOpenHwpx: MaterialButton
     private lateinit var btnOpenAny: MaterialButton
-    private lateinit var btnPhotosToPdf: MaterialButton
-    private lateinit var btnPdfTools: MaterialButton
-    private lateinit var btnChecklist: MaterialButton
+    private lateinit var btnPhotosToPdf: View
+    private lateinit var btnPdfTools: View
+    private lateinit var btnChecklist: View
+    private lateinit var btnCameraScan: View
+    private lateinit var btnOcrHwpx: View
     private lateinit var recentSection: View
     private lateinit var recentList: LinearLayout
     private lateinit var etRecentSearch: EditText
@@ -60,17 +62,90 @@ class MainActivity : AppCompatActivity() {
     }
 
     // v1.8: 앱 안 사진 선택 화면(PhotoPickerActivity) → 사진 순서·회전 화면(PhotoOrderActivity)을
-    // 거쳐 최종 선택·회전 결과(EXTRA_URIS / EXTRA_TURNS)가 돌아오면 PDF를 만든다.
+    // 거쳐 최종 선택·회전·보정 결과(EXTRA_URIS / EXTRA_TURNS / EXTRA_FILTER)가 돌아오면 PDF를 만든다.
     private val photoFlowLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        handlePhotoOrderResult(result.data ?: return@registerForActivityResult)
+    }
+
+    // v2.1.0: 카메라 연속 스캔(ScanCaptureActivity) → PDF면 보정/순서 화면, OCR이면 글자 추출 화면으로
+    private val scanCaptureLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val data = result.data ?: return@registerForActivityResult
+        val uris = data.getStringArrayListExtra(ScanCaptureActivity.EXTRA_URIS).orEmpty()
+        if (uris.isEmpty()) return@registerForActivityResult
+        val purpose = data.getStringExtra(ScanCaptureActivity.EXTRA_PURPOSE) ?: ScanCaptureActivity.PURPOSE_PDF
+        if (purpose == ScanCaptureActivity.PURPOSE_OCR) {
+            try {
+                startActivity(OcrReviewActivity.intent(this, uris))
+            } catch (_: Exception) {
+                Toast.makeText(this, getString(R.string.recent_open_failed), Toast.LENGTH_LONG).show()
+            }
+        } else {
+            launchOrder(uris, ScanFilter.DOCUMENT)
+        }
+    }
+
+    // v2.1.0: 카메라 스캔 결과가 순서·보정 화면(PhotoOrderActivity)에서 바로 돌아오는 경우
+    private val scanOrderLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        handlePhotoOrderResult(result.data ?: return@registerForActivityResult)
+    }
+
+    private fun handlePhotoOrderResult(data: Intent) {
         val uris = data.getStringArrayListExtra(PhotoOrderActivity.EXTRA_URIS).orEmpty()
         val turns = data.getIntArrayExtra(PhotoOrderActivity.EXTRA_TURNS) ?: IntArray(0)
+        val filter = ScanFilter.fromName(data.getStringExtra(PhotoOrderActivity.EXTRA_FILTER))
         val items = uris.mapIndexed { i, u -> PhotoItem(u, turns.getOrElse(i) { 0 }) }
-        if (items.isEmpty()) return@registerForActivityResult
-        createPdfFromPhotos(items)
+        if (items.isEmpty()) return
+        createPdfFromPhotos(items, filter)
+    }
+
+    private fun launchOrder(uris: List<String>, filter: ScanFilter) {
+        try {
+            scanOrderLauncher.launch(PhotoOrderActivity.intent(this, uris, filter))
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun launchScanCapture(purpose: String) {
+        try {
+            scanCaptureLauncher.launch(ScanCaptureActivity.intent(this, purpose))
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.scan_camera_no_app), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun launchPhotoPickerForOcr() {
+        if (creatingPdf) return
+        try {
+            startActivity(PhotoPickerActivity.intent(this, PhotoPickerActivity.PURPOSE_OCR))
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.photos_pick_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showOcrSourceDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ocr_title)
+            .setItems(
+                arrayOf(
+                    getString(R.string.ocr_camera_option),
+                    getString(R.string.ocr_gallery_option)
+                )
+            ) { _, which ->
+                if (which == 0) launchScanCapture(ScanCaptureActivity.PURPOSE_OCR)
+                else launchPhotoPickerForOcr()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,6 +158,8 @@ class MainActivity : AppCompatActivity() {
         btnPhotosToPdf = findViewById(R.id.btnPhotosToPdf)
         btnPdfTools = findViewById(R.id.btnPdfTools)
         btnChecklist = findViewById(R.id.btnChecklist)
+        btnCameraScan = findViewById(R.id.btnCameraScan)
+        btnOcrHwpx = findViewById(R.id.btnOcrHwpx)
         recentSection = findViewById(R.id.recentSection)
         recentList = findViewById(R.id.recentList)
         etRecentSearch = findViewById(R.id.etRecentSearch)
@@ -98,6 +175,9 @@ class MainActivity : AppCompatActivity() {
         // v2.0.0: 기본 내장 면허 체크리스트 · PDF 합치기/페이지 빼기
         btnChecklist.setOnClickListener { openChecklist() }
         btnPdfTools.setOnClickListener { showPdfToolsModeDialog() }
+        // v2.1.0: 카메라 연속 스캔 → PDF · 글자 추출(OCR) → 한글(.hwpx)
+        btnCameraScan.setOnClickListener { launchScanCapture(ScanCaptureActivity.PURPOSE_PDF) }
+        btnOcrHwpx.setOnClickListener { showOcrSourceDialog() }
 
         // v1.7.2: 선택형 지문 잠금 — 첫 실행에 한 번만 묻고, 첫 화면 버튼으로 언제든 켜고 끈다.
         lock = AppLockController(this, lockOverlay) { updateLockToggle() }
@@ -234,7 +314,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun createPdfFromPhotos(items: List<PhotoItem>) {
+    private fun createPdfFromPhotos(items: List<PhotoItem>, filter: ScanFilter = ScanFilter.ORIGINAL) {
         creatingPdf = true
         Toast.makeText(
             this,
@@ -255,7 +335,7 @@ class MainActivity : AppCompatActivity() {
                 items
             }
             val result = try {
-                ImagesToPdf.createFromItems(this, safeItems, out)
+                ImagesToPdf.createFromItems(this, safeItems, out, filter = filter)
             } catch (_: Throwable) {
                 ImagesToPdf.Result(null, 0, safeItems.size)
             }
