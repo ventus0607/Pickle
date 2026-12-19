@@ -13,6 +13,12 @@ android {
         targetSdk = 36
         versionCode = 17
         versionName = "2.1.0"
+        // v2.1.0: ML Kit OCR 네이티브 라이브러리(ABI당 11MB)를 실제 휴대폰용 ARM 두 개만 넣는다
+        // (x86/x86_64 에뮬레이터용은 빼서 APK·AAB 크기를 줄인다)
+        ndk {
+            abiFilters.clear()
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     // 서명키 고정 (설치 오류 방지)
@@ -97,7 +103,9 @@ android {
                 "META-INF/NOTICE.txt",
                 "META-INF/*.SF",
                 "META-INF/*.DSA",
-                "META-INF/*.RSA"
+                "META-INF/*.RSA",
+                // hwplib이 함께 가져오는 BouncyCastle의 PQC 시험용 벡터(4MB) — 앱에서 쓰지 않음
+                "org/bouncycastle/**"
             )
         }
     }

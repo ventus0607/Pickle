@@ -38,7 +38,7 @@
 - **갤러리에서 여러 장 고르는 길**(`사진 → PDF` 타일 → 사진 선택)도 같은 보정·순서 화면을 거칩니다.
 
 ### 4) 🔤 사진·스캔 글자 추출(OCR) → 한글(`.hwpx`) 자동 생성
-- **엔진**: Google ML Kit Text Recognition **Korean bundled** (`com.google.mlkit:text-recognition-korean:16.0.1`) — 한국어 모델이 앱에 포함돼 **인터넷 없이도 기기에서** 한글·영문·숫자를 읽습니다. (APK에 모델·네이티브 라이브러리가 함께 들어가 APK 크기가 17.9MB → 61.8MB로 늘었고, Play AAB로 배포하면 기기별로 필요한 부분만 내려받습니다.)
+- **엔진**: Google ML Kit Text Recognition **Korean bundled** (`com.google.mlkit:text-recognition-korean:16.0.1`) — 한국어 모델이 앱에 포함돼 **인터넷 없이도 기기에서** 한글·영문·숫자를 읽습니다. (모델·네이티브 OCR 파이프라인이 함께 들어가 Play 신규 설치 크기는 19.2MB, GitHub APK는 34.5MB입니다. 네이티브 라이브러리는 실제 휴대폰용 **arm64-v8a · armeabi-v7a** 두 ABI만 넣고 x86/x86_64 에뮬레이터용은 빼며, hwplib이 함께 가져오는 BouncyCastle PQC 시험용 리소스(4MB)는 패키징에서 제외했습니다.)
 - 첫 화면 **`글자 추출 → 한글`** 타일 → `📷 카메라로 찍어 글자 추출` 또는 `🖼️ 갤러리 사진에서 글자 추출`
   - 카메라는 위 연속 촬영 화면을 `글자 인식 (N장)` 모드로 쓰고, 갤러리는 앱 안 사진 선택 화면(최신순 격자·돋보기)을 그대로 씁니다.
 - **글자 추출 결과 화면**(`OcrReviewActivity`)
@@ -62,11 +62,19 @@
   - APK: `aapt2 dump badging` → `com.saebit.viewer` **versionCode 17 / versionName 2.1.0**, minSdk 24 / targetSdk 36, `apksigner verify --print-certs` SHA-256 **`1da04dc39423c4bfca62dc2e9690cbd4a6a8206725a99267e27a00b876ccce2b`** (고정 키 그대로 → 덮어쓰기 설치 가능)
   - AAB: `jarsigner -verify` 통과, 인증서 `CN=Saebit Consulting, OU=Saebit Viewer, O=Saebit Consulting, L=Seoul, ST=Seoul, C=KR`
 - 산출물
-  - `downloads/SaebitViewer-v2.1.0.apk` · 61,841,484 bytes · SHA-256 `6bf447a54a71ca7728c004d22a015c0df8e908e37cc23e655ec2bda290081eaf`
-  - `work/play-store-assets/SaebitViewer-v2.1.0-vc17-com.saebit.viewer-play-signed.aab` · 36,812,179 bytes · SHA-256 `09dc8baf19fa690327de95fd7cc4d8d277194f047550f409f63ce331a989276c`
+  - `downloads/SaebitViewer-v2.1.0.apk` · 34,494,949 bytes · SHA-256 `d67c48bfc4d5c0b0e9e1dae887463a52b602b05601ff1bfa21fb413e41ae90c5` (ABI: arm64-v8a, armeabi-v7a)
+  - `work/play-store-assets/SaebitViewer-v2.1.0-vc17-com.saebit.viewer-play-signed.aab` · 23,590,067 bytes · SHA-256 `c9569b3b1b8b8522cdf9565849a582b956eee7fbe49551bca72a7c9f1bc98786`
   - `work/play-store-assets/app-icon-512.png` (풀 로고로 새로 생성, 512×512)
   - `work/play-store-assets/screenshots/screenshot_01_home.png` · `screenshot_02_scan.png` · `screenshot_03_ocr.png` · `screenshot_04_document.png` (1080×1920, v2.1.0 UI)
 
 ## 참고
 - ML Kit Text Recognition Korean은 Google ML Kit Terms of Service를 따릅니다. 모델이 앱에 포함된(bundled) 방식이라 첫 사용 때 별도 다운로드가 없고 오프라인에서도 동작합니다.
 - 이 환경에는 폰·에뮬레이터가 없어 실제 카메라·ML Kit 인식은 단위 테스트와 코드 검증으로만 확인했습니다. 실기기에서 이상이 있으면 화면 캡처를 주시면 바로 고치겠습니다.
+
+
+## Play Console 업데이트 (2026-12-20 00:09 KST)
+- **스토어 등록정보**: 앱 아이콘 `app_icon_512_v210.png`(풀 로고 512×512)로 교체, 휴대전화 스크린샷 4장을 v2.1.0 화면(`screenshot_01_home_v210`, `02_scan_v210`, `03_ocr_v210`, `04_document_v210`)으로 교체. 새 스크린샷 4장은 이전과 같이 **AI 생성 애셋 라벨** 지정.
+- **비공개 테스트 - Alpha**(trackId 4700880485932370254): `새 버전 만들기` → AAB `SaebitViewer-v2.1.0-vc17-com.saebit.viewer-play-signed.aab` 업로드 → 출시명 `v2.1.0 (17)`, 출시 노트 한국어(카메라 스캔 · 글자 추출→한글 · 풀 로고/UI) → 단계적 출시 100% → 저장.
+  - 버전 검토: **오류 0 · 경고 3**(x86 ABI 제외로 기기 9대 지원 중단 — 휴대폰 2·태블릿 4·차량 3, 디버그 기호/가독화 파일 없음). 신규 설치 크기 19.2MB.
+- **제출**: 게시 개요 → `검토를 위해 변경사항 3개 제출` → **제출 ID 2 · 2026-12-20 00:09 KST · 비공개 테스트 - Alpha, 스토어 등록정보 · 상태 "검토 중"**.
+- 출시 트랙 상태: 활성 / 출시 버전 **v2.1.0 (17) 검토 중** / 국가·지역 1개(대한민국). (v2.0.0 (16)은 2026-12-19 23:46 게시 완료 — Google 검토 승인됨)

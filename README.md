@@ -244,3 +244,4 @@ python3 tools/test-fixtures/generate.py
 - UI: AndroidX / Material Components (Apache License 2.0)
 - 앱 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (v1.3.9, SIL Open Font License 1.1 · 라이선스 전문 `app/src/main/assets/fonts/Pretendard-OFL.txt`)
 - 사진·스캔 글자 추출(OCR): [Google ML Kit Text Recognition Korean (bundled)](https://developers.google.com/ml-kit/vision/text-recognition/v2/android) (`com.google.mlkit:text-recognition-korean:16.0.1`, ML Kit Terms of Service · 모델 내장으로 오프라인 동작)
+- v2.1.0부터 OCR 네이티브 라이브러리 포함으로 APK/AAB에는 실제 휴대폰용 ABI(`arm64-v8a`, `armeabi-v7a`)만 들어갑니다(x86/x86_64 에뮬레이터용 제외). GitHub APK 34.5MB · Play 신규 설치 19.2MB.
