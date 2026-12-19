@@ -31,4 +31,8 @@
     <color name="star_off">#8A9099</color>
     <!-- 새빛컨설팅 로고 아이콘 배경(적응형 아이콘) -->
     <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- v1.9.0: 카카오톡 상담 버튼 -->
+    <color name="kakao_yellow">#FEE500</color>
+    <color name="kakao_yellow_pressed">#E6C800</color>
+    <color name="kakao_ink">#3C1E1E</color>
 </resources>

@@ -276,4 +276,23 @@
     <string name="photo_picker_selected_desc">사진 %1$d 선택됨</string>
     <string name="photo_picker_remove_desc">%1$d번 사진 빼기</string>
     <string name="photo_picker_strip_desc">선택한 %1$d번 사진</string>
+
+    <!-- v1.9.0: 새빛컨설팅 업무 안내 · 카톡 상담 버튼 -->
+    <string name="consult_bar_text">전기·소방·통신·전문건설 면허 컨설팅</string>
+    <string name="consult_bar_desc">새빛컨설팅 업무 안내 보기</string>
+    <string name="consult_kakao_short">💬 카톡 상담</string>
+    <string name="consult_sheet_title">새빛컨설팅 업무 안내</string>
+    <string name="consult_brand_line">상호: 새빛컨설팅 · 파트너: 태양M&amp;A</string>
+    <string name="consult_scope_label">업무 안내</string>
+    <string name="consult_scope_value">전기공사업 · 정보통신공사업 · 소방시설공사업 · 전문건설업 면허 컨설팅</string>
+    <string name="consult_services_label">주요 업무</string>
+    <string name="consult_services_value">신규등록 · 양도양수 · 분할합병 · 개인면허 법인전환 · 기업진단 서류 컨설팅 (설계·감리업 제외)</string>
+    <string name="consult_phone_label">대표전화</string>
+    <string name="consult_phone_value">02-858-0775</string>
+    <string name="consult_phone_desc">대표전화 02-858-0775로 전화 걸기</string>
+    <string name="consult_phone_action">전화 걸기 ›</string>
+    <string name="consult_kakao_cta">💬 카카오톡 상담 요청</string>
+    <string name="consult_kakao_hint">카카오톡 채널 상담으로 바로 연결돼요.</string>
+    <string name="consult_phone_no_app">이 기기에서 전화 앱을 찾지 못했어요.</string>
+    <string name="consult_close">닫기</string>
 </resources>

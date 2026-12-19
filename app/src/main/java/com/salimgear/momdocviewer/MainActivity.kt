@@ -1,5 +1,6 @@
 package com.salimgear.momdocviewer
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
@@ -16,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import java.io.File
 import java.text.SimpleDateFormat
@@ -34,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etRecentSearch: EditText
     private lateinit var tvRecentEmpty: TextView
     private lateinit var btnLockToggle: MaterialButton
+    private lateinit var brandBar: View
+    private lateinit var btnKakaoQuick: MaterialButton
     private lateinit var lockOverlay: View
     private lateinit var lock: AppLockController
 
@@ -80,7 +84,13 @@ class MainActivity : AppCompatActivity() {
         etRecentSearch = findViewById(R.id.etRecentSearch)
         tvRecentEmpty = findViewById(R.id.tvRecentEmpty)
         btnLockToggle = findViewById(R.id.btnLockToggle)
+        brandBar = findViewById(R.id.brandBar)
+        btnKakaoQuick = findViewById(R.id.btnKakaoQuick)
         lockOverlay = findViewById(R.id.lockOverlay)
+
+        // v1.9.0: 새빛컨설팅 한 줄 브랜드 바 → 업무 안내 바텀시트, 옆 버튼 → 카카오톡 상담 바로 연결
+        brandBar.setOnClickListener { showConsultingSheet() }
+        btnKakaoQuick.setOnClickListener { openKakaoChat() }
 
         // v1.7.2: 선택형 지문 잠금 — 첫 실행에 한 번만 묻고, 첫 화면 버튼으로 언제든 켜고 끈다.
         lock = AppLockController(this, lockOverlay) { updateLockToggle() }
@@ -491,6 +501,51 @@ class MainActivity : AppCompatActivity() {
             lock.markFirstPrompt(true)
             updateLockToggle()
             Toast.makeText(this, getString(R.string.lock_enabled_toast), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // v1.9.0: 새빛컨설팅 업무 안내 · 카카오톡 상담 · 대표전화
+    // ---------------------------------------------------------------------------------------
+
+    private fun showConsultingSheet() {
+        val view = LayoutInflater.from(this).inflate(R.layout.view_consulting_sheet, null)
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(view)
+        view.findViewById<View>(R.id.btnConsultKakao).setOnClickListener {
+            dialog.dismiss()
+            openKakaoChat()
+        }
+        view.findViewById<View>(R.id.btnConsultPhone).setOnClickListener {
+            dialog.dismiss()
+            openConsultPhone()
+        }
+        view.findViewById<View>(R.id.btnConsultClose).setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
+    private fun openKakaoChat() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ConsultingInfo.KAKAO_CHAT_URL)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, getString(R.string.no_browser), Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.link_open_error), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openConsultPhone() {
+        // 전화 앱의 다이얼 화면을 번호가 채워진 채로 연다 (바로 발신하지 않는다).
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse(ConsultingInfo.PHONE_DIAL_URI)))
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ConsultingInfo.PHONE_DIAL_URI)))
+            } catch (_: Exception) {
+                Toast.makeText(this, getString(R.string.consult_phone_no_app), Toast.LENGTH_LONG).show()
+            }
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.consult_phone_no_app), Toast.LENGTH_LONG).show()
         }
     }
 

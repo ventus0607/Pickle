@@ -54,6 +54,62 @@
                 app:autoSizeTextType="uniform" />
         </LinearLayout>
 
+        <!-- v1.9.0: 새빛컨설팅 한 줄 브랜드 바 — 누르면 업무 안내, 오른쪽 버튼은 카톡 상담 바로 연결 -->
+        <LinearLayout
+            android:id="@+id/brandBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_brand_bar"
+            android:clickable="true"
+            android:contentDescription="@string/consult_bar_desc"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="52dp"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingTop="6dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/tvBrandBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="@string/consult_bar_text"
+                android:textColor="@color/ink"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:autoSizeMaxTextSize="15sp"
+                app:autoSizeMinTextSize="11sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnKakaoQuick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="44dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:text="@string/consult_kakao_short"
+                android:textColor="@color/kakao_ink"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/kakao_yellow"
+                app:cornerRadius="14dp"
+                app:rippleColor="@color/kakao_yellow_pressed" />
+        </LinearLayout>
+
         <!-- v1.7.2: 지문 잠금 켜기/끄기 (첫 화면에서 언제든) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLockToggle"
