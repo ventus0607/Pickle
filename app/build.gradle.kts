@@ -30,6 +30,18 @@ android {
                 keyPassword = System.getenv("SAEBIT_KEY_PASSWORD") ?: "android"
             }
         }
+        // Play Store 업로드 전용 릴리스 키 (CN=Saebit Consulting).
+        // 기존 고정 키는 Android 디버그 인증서(CN=Android Debug)라 Play Console이 업로드를 거부한다.
+        // -PplayUpload 로 빌드할 때만 사용하며, 직접 배포하는 APK는 계속 fixed 키(덮어쓰기 호환)로 서명한다.
+        val playUploadKeystore = rootProject.file("keystore/saebit-viewer-play-upload.jks")
+        if (playUploadKeystore.exists()) {
+            create("playUpload") {
+                storeFile = playUploadKeystore
+                storePassword = System.getenv("SAEBIT_PLAY_UPLOAD_KEYSTORE") ?: ""
+                keyAlias = System.getenv("SAEBIT_PLAY_KEY_ALIAS") ?: "saebit-upload"
+                keyPassword = System.getenv("SAEBIT_PLAY_UPLOAD_KEYSTORE") ?: ""
+            }
+        }
     }
 
     buildTypes {
@@ -37,7 +49,11 @@ android {
             signingConfig = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
         }
         release {
-            signingConfig = signingConfigs.findByName("fixed")
+            signingConfig = if (project.hasProperty("playUpload")) {
+                signingConfigs.getByName("playUpload")
+            } else {
+                signingConfigs.findByName("fixed")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

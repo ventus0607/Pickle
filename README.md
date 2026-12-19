@@ -178,6 +178,11 @@ python3 tools/test-fixtures/generate.py
 - 키스토어는 `.gitignore`에 등록되어 있어 **공개 저장소에 올라가지 않습니다**. 이 저장소를 새 환경에서 빌드할 때는 이 파일을 그 자리에 두어야 기존 앱 위에 덮어쓰기 설치되는 APK가 나옵니다.
 - 비밀번호는 기본 `android`이며, 필요하면 환경변수 `SAEBIT_KEYSTORE_PASSWORD` / `SAEBIT_KEY_ALIAS` / `SAEBIT_KEY_PASSWORD`로 바꿀 수 있습니다.
 - 키가 바뀌면 폰에 설치된 앱을 지우기 전에는 업데이트가 되지 않습니다(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). `keystore/archive/saebit-viewer-alt-30e8ac.jks`는 v1.4~v1.6을 서명했던 키의 기록용 사본입니다.
+- **Play Store 업로드용 AAB**: `fixed` 키는 인증서가 `CN=Android Debug`라 Play Console이 업로드를 거부하므로, `keystore/saebit-viewer-play-upload.jks`(별칭 `saebit-upload`, `CN=Saebit Consulting`)를 따로 만들어 두었습니다. 다만 `-PplayUpload`를 붙여 빌드할 때만 이 키를 쓰고, 평소 `bundleRelease`/APK 빌드는 기존 `fixed` 키 그대로입니다.
+  ```
+  SAEBIT_PLAY_UPLOAD_KEYSTORE="$SAEBIT_PLAY_UPLOAD_KEYSTORE" ./gradlew --offline bundleRelease -PplayUpload
+  ```
+  키스토어 비밀번호는 볼트의 `SAEBIT_PLAY_UPLOAD_KEYSTORE`에 보관되어 있습니다(저장소에 커밋하지 않음).
 
 ## 어머님께 설치·사용 안내
 
