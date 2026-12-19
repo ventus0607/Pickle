@@ -21,6 +21,8 @@ import java.util.zip.ZipOutputStream
  *  - `mimetype`(`application/hwp+zip`)을 **압축하지 않고(ZIP_STORED) 맨 먼저** 넣어
  * 표준 HWPX ZIP 패키지로 저장한다.
  *
+ * v2.2.0 — [HwpBlock.Image] 블록은 `BinData/imageN.png`로 ZIP에 넣고 `Contents/content.hpf` manifest에 올린 뒤
+ * `Contents/section0.xml`에 `hp:pic`(`hc:img binaryItemIDRef`)로 본문 순서대로 쓴다.
  * 안드로이드 API를 쓰지 않는 순수 Kotlin이라 호스트 JVM 단위 테스트에서 [HwpxWriter]로 만든
  * 파일을 [HwpxParser]로 다시 열어 파싱·렌더링을 그대로 검증한다.
  */
@@ -61,7 +63,7 @@ object HwpxWriter {
         CHAR_TABLE_BODY to 950
     )
 
-    data class Result(val bytes: ByteArray, val paragraphs: Int, val tables: Int)
+    data class Result(val bytes: ByteArray, val paragraphs: Int, val tables: Int, val images: Int = 0)
 
     /** [template] (hwpx_skeleton.hwpx)를 읽어 [doc]를 [out]에 HWPX로 씁니다. */
     fun write(doc: HwpDocument, template: InputStream, out: OutputStream): Result {
@@ -70,14 +72,17 @@ object HwpxWriter {
         val header = patchHeader(entries["Contents/header.xml"]?.toString(Charsets.UTF_8) ?: error("뼈대에 header.xml 이 없어요"))
         val sectionTemplate = entries["Contents/section0.xml"]?.toString(Charsets.UTF_8) ?: error("뼈대에 section0.xml 이 없어요")
         val section = buildSection(sectionTemplate, doc)
-        val hpf = patchPackage(entries["Contents/content.hpf"]?.toString(Charsets.UTF_8), doc.title)
+        val images = doc.blocks.filterIsInstance<HwpBlock.Image>()
+        val hpf = patchPackage(entries["Contents/content.hpf"]?.toString(Charsets.UTF_8), doc.title, images)
         val preview = doc.plainText().take(800)
 
         var paragraphs = 0
         var tables = 0
+        var imageCount = 0
         for (b in doc.blocks) {
             if (b is HwpBlock.Para) paragraphs++
             if (b is HwpBlock.Table) tables++
+            if (b is HwpBlock.Image) imageCount++
         }
 
         val zip = ZipOutputStream(out)
@@ -109,9 +114,32 @@ object HwpxWriter {
             zip.write(data)
             zip.closeEntry()
         }
+        // v2.2.0 — 잘라 낸 그래프·그림을 BinData/ 에 넣는다.
+        for ((i, img) in images.withIndex()) {
+            val entryName = "BinData/image${i + 1}.${imageExt(img.mime)}"
+            zip.putNextEntry(ZipEntry(entryName))
+            zip.write(img.data)
+            zip.closeEntry()
+        }
         zip.finish()
         zip.flush()
-        return Result(ByteArray(0), paragraphs, tables)
+        return Result(ByteArray(0), paragraphs, tables, imageCount)
+    }
+
+    internal fun imageExt(mime: String): String = when (mime.lowercase(Locale.ROOT)) {
+        "image/jpeg", "image/jpg" -> "jpg"
+        "image/bmp" -> "bmp"
+        "image/gif" -> "gif"
+        "image/webp" -> "webp"
+        else -> "png"
+    }
+
+    private fun imageMediaType(mime: String): String = when (mime.lowercase(Locale.ROOT)) {
+        "image/jpeg", "image/jpg" -> "image/jpeg"
+        "image/bmp" -> "image/bmp"
+        "image/gif" -> "image/gif"
+        "image/webp" -> "image/webp"
+        else -> "image/png"
     }
 
     fun writeBytes(doc: HwpDocument, template: InputStream): ByteArray {
@@ -260,14 +288,29 @@ object HwpxWriter {
     // content.hpf — 제목 메타데이터
     // ---------------------------------------------------------------------------------------
 
-    private fun patchPackage(hpf: String?, title: String): String? {
+    private fun patchPackage(hpf: String?, title: String, images: List<HwpBlock.Image> = emptyList()): String? {
         if (hpf == null) return null
         val safe = escapeXml(title.ifBlank { "글자 추출" })
-        return try {
+        var out = try {
             Regex("<opf:title\\s*/>").replaceFirst(hpf, "<opf:title>$safe</opf:title>")
         } catch (_: Exception) {
             hpf
         }
+        // v2.2.0 — BinData/ 에 넣은 그림을 패키지 목록(manifest)에 올린다.
+        if (images.isNotEmpty()) {
+            val items = StringBuilder()
+            for ((i, img) in images.withIndex()) {
+                val ext = imageExt(img.mime)
+                items.append("<opf:item id=\"image").append(i + 1).append("\" href=\"BinData/image")
+                    .append(i + 1).append('.').append(ext).append("\" media-type=\"")
+                    .append(imageMediaType(img.mime)).append("\" isEmbeded=\"1\"/>")
+            }
+            val end = out.indexOf("</opf:manifest>")
+            if (end >= 0) {
+                out = out.substring(0, end) + items.toString() + out.substring(end)
+            }
+        }
+        return out
     }
 
     // ---------------------------------------------------------------------------------------
@@ -280,6 +323,7 @@ object HwpxWriter {
         var nextId = 1000
         var paragraphs = 0
         var tables = 0
+        var images = 0
 
         fun nextId(): Int = nextId++
 
@@ -309,7 +353,12 @@ object HwpxWriter {
             paragraphs++
         }
 
-        fun addTable(rows: List<List<String>>, headerRow: Boolean, pageBreak: Boolean) {
+        fun addTable(
+            rows: List<List<String>>,
+            headerRow: Boolean,
+            pageBreak: Boolean,
+            colWeights: List<Int> = emptyList()
+        ) {
             val clean = rows.map { r -> r.map { it.replace("\n", " ").trim() } }
                 .filter { r -> r.any { it.isNotEmpty() } }
             if (clean.isEmpty()) return
@@ -327,10 +376,11 @@ object HwpxWriter {
             }
             val padded = clean.map { r -> (0 until cols).map { c -> r.getOrElse(c) { "" } } }
 
-            // 열 너비 — 열마다 가장 긴 글자 수에 비례
+            // 열 너비 — v2.2.0: OCR 좌표에서 잰 비율(colWeights)이 있으면 그 비율을, 없으면 글자 수 비례로.
             val weights = IntArray(cols) { c ->
-                val maxLen = padded.maxOf { r -> r[c].length }.coerceIn(3, 30)
-                maxLen
+                val given = colWeights.getOrNull(c) ?: 0
+                if (given > 0) given.coerceIn(1, 100_000)
+                else padded.maxOf { r -> r[c].length }.coerceIn(3, 30)
             }
             val totalW = weights.sum()
             val widths = IntArray(cols)
@@ -391,6 +441,75 @@ object HwpxWriter {
                 .append(TEXT_W).append("\" flags=\"393216\"/></hp:linesegarray></hp:p>")
             y += totalH
             tables++
+        }
+
+        /**
+         * v2.2.0 — 잘라 낸 그림(그래프·도표·도장)을 문단 안 `hp:pic`으로 넣는다.
+         * 크기는 본문 폭 대비 widthRatio로 정하고, 쪽 높이를 넘지 않게 줄인다.
+         */
+        fun addImage(img: HwpBlock.Image, pageBreak: Boolean) {
+            val n = ++images
+            val imageId = "image$n"
+            val ratio = img.widthRatio.coerceIn(0.15f, 1f)
+            var w = Math.round(TEXT_W.toDouble() * ratio).toInt().coerceAtLeast(1200)
+            var h = if (img.pixelWidth > 0 && img.pixelHeight > 0) {
+                Math.round(w.toDouble() * img.pixelHeight / img.pixelWidth).toInt()
+            } else {
+                w * 3 / 4
+            }
+            if (h <= 0) h = w * 3 / 4
+            val maxImageH = 56000
+            if (h > maxImageH) {
+                w = Math.max(1200, Math.round(w.toDouble() * maxImageH / h).toInt())
+                h = maxImageH
+            }
+            var pb = pageBreak
+            if (!pb && y + h > PAGE_SAFE && y > 0) pb = true
+            if (pb) y = 0
+
+            val picId = nextId()
+            val pic = StringBuilder()
+            pic.append("<hp:pic id=\"").append(picId).append("\" zOrder=\"0\" numberingType=\"PICTURE\" ")
+                .append("textWrap=\"TOP_AND_BOTTOM\" textFlow=\"BOTH_SIDES\" lock=\"0\" dropcapstyle=\"None\" ")
+                .append("href=\"\" groupLevel=\"0\" instid=\"").append(picId).append("\" reverse=\"0\">")
+                .append("<hp:offset x=\"0\" y=\"0\"/>")
+                .append("<hp:orgSz width=\"").append(w).append("\" height=\"").append(h).append("\"/>")
+                .append("<hp:curSz width=\"0\" height=\"0\"/>")
+                .append("<hp:flip horizontal=\"0\" vertical=\"0\"/>")
+                .append("<hp:rotationInfo angle=\"0\" centerX=\"").append(w / 2).append("\" centerY=\"")
+                .append(h / 2).append("\" rotateimage=\"1\"/>")
+                .append("<hp:renderingInfo>")
+                .append("<hc:transMatrix e1=\"1\" e2=\"0\" e3=\"0\" e4=\"0\" e5=\"1\" e6=\"0\"/>")
+                .append("<hc:scaMatrix e1=\"1\" e2=\"0\" e3=\"0\" e4=\"0\" e5=\"1\" e6=\"0\"/>")
+                .append("<hc:rotMatrix e1=\"1\" e2=\"0\" e3=\"0\" e4=\"0\" e5=\"1\" e6=\"0\"/>")
+                .append("</hp:renderingInfo>")
+                .append("<hc:img binaryItemIDRef=\"").append(imageId)
+                .append("\" bright=\"0\" contrast=\"0\" effect=\"REAL_PIC\" alpha=\"0\"/>")
+                .append("<hp:imgRect><hc:pt0 x=\"0\" y=\"0\"/><hc:pt1 x=\"").append(w)
+                .append("\" y=\"0\"/><hc:pt2 x=\"").append(w).append("\" y=\"").append(h)
+                .append("\"/><hc:pt3 x=\"0\" y=\"").append(h).append("\"/></hp:imgRect>")
+                .append("<hp:imgClip left=\"0\" right=\"").append(w).append("\" top=\"0\" bottom=\"")
+                .append(h).append("\"/>")
+                .append("<hp:inMargin left=\"0\" right=\"0\" top=\"0\" bottom=\"0\"/>")
+                .append("<hp:imgDim dimwidth=\"").append(w).append("\" dimheight=\"").append(h).append("\"/>")
+                .append("<hp:effects/>")
+                .append("<hp:sz width=\"").append(w).append("\" widthRelTo=\"ABSOLUTE\" height=\"")
+                .append(h).append("\" heightRelTo=\"ABSOLUTE\" protect=\"0\"/>")
+                .append("<hp:pos treatAsChar=\"1\" affectLSpacing=\"0\" flowWithText=\"1\" allowOverlap=\"0\" ")
+                .append("holdAnchorAndSO=\"0\" vertRelTo=\"PARA\" horzRelTo=\"COLUMN\" vertAlign=\"TOP\" ")
+                .append("horzAlign=\"CENTER\" vertOffset=\"0\" horzOffset=\"0\"/>")
+                .append("<hp:outMargin left=\"0\" right=\"0\" top=\"0\" bottom=\"0\"/>")
+                .append("</hp:pic><hp:t/>")
+
+            sb.append("<hp:p id=\"").append(nextId()).append("\" paraPrIDRef=\"").append(PARA_CENTER)
+                .append("\" styleIDRef=\"0\" pageBreak=\"").append(if (pb) 1 else 0)
+                .append("\" columnBreak=\"0\" merged=\"0\"><hp:run charPrIDRef=\"").append(CHAR_BODY).append("\">")
+                .append(pic).append("</hp:run>")
+                .append("<hp:linesegarray><hp:lineseg textpos=\"0\" vertpos=\"").append(y)
+                .append("\" vertsize=\"").append(h).append("\" textheight=\"").append(h)
+                .append("\" baseline=\"").append((h - 400).coerceAtLeast(100)).append("\" spacing=\"0\" horzpos=\"0\" horzsize=\"")
+                .append(TEXT_W).append("\" flags=\"393216\"/></hp:linesegarray></hp:p>")
+            y += h
         }
 
         private fun cellXml(
@@ -464,7 +583,8 @@ object HwpxWriter {
                         }
                     }
                 }
-                is HwpBlock.Table -> builder.addTable(block.rows, block.headerRow, block.pageBreak)
+                is HwpBlock.Table -> builder.addTable(block.rows, block.headerRow, block.pageBreak, block.colWeights)
+                is HwpBlock.Image -> builder.addImage(block, block.pageBreak)
             }
         }
         builder.sb.append("</hs:sec>")

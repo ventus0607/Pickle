@@ -37,9 +37,11 @@ import java.util.concurrent.Executors
  *
  * 1) 받은 사진들을 차례로 [MlKitOcrEngine] (한국어 내장 모델)으로 읽어 [OcrPage] 목록을 만든다.
  * 2) 쪽마다 사진 미리보기와 **고칠 수 있는 글자 상자**를 보여 준다.
- * 3) `한글(.hwpx)로 만들기` → 사용자가 고친 쪽은 줄 단위 문단으로, 그대로 둔 쪽은 표·문단 배치를
+ * 3) `한글(.hwpx)로 만들기` → 사용자가 고친 쪽은 줄 단위 문단으로, 그대로 둔 쪽은 표·문단·그림 배치를
  *    살려 [OcrLayout] → [HwpxWriter]로 표준 HWPX 파일을 만든다.
- * 4) 만든 파일은 앱 캐시(`exports/`)에 저장되고, [열어보기] · [공유] · [폰에 저장]을 고를 수 있다.
+ *    v2.2.0: ML Kit 글자 상자 바깥의 그래프·도표·도장 영역을 찾아 크롭·PNG 인코딩해 [OcrPage.figures]에
+ *    담고([OcrFigureExtractor]), 화면에 쪽별·전체 **문단·표·그림 개수 요약**을 보여 준다.
+ * 4) 만든 파일은 앱 캐시(`exports/`)에 저장되고, `새빛 뷰어로 열기` · `공유` · `폰에 저장`을 고를 수 있다.
  */
 class OcrReviewActivity : AppCompatActivity() {
 
@@ -52,6 +54,7 @@ class OcrReviewActivity : AppCompatActivity() {
 
     private val uris = ArrayList<String>()
     private val pages = ArrayList<OcrPage>()
+    private val pageSummaries = ArrayList<OcrLayout.Summary>()
     private val editors = ArrayList<EditText>()
     private val originalTexts = ArrayList<String>()
     private var busy = false
@@ -166,7 +169,14 @@ class OcrReviewActivity : AppCompatActivity() {
                         continue
                     }
                     try {
-                        results.add(engine.recognize(bitmap))
+                        val recognized = engine.recognize(bitmap)
+                        // v2.2.0 — 글자 상자 바깥의 그래프·그림·도장을 찾아 잘라 둔다.
+                        val withFigures = try {
+                            attachFigures(bitmap, recognized)
+                        } catch (_: Throwable) {
+                            recognized
+                        }
+                        results.add(withFigures)
                     } finally {
                         try {
                             bitmap.recycle()
@@ -191,6 +201,19 @@ class OcrReviewActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * v2.2.0 — OCR 글자 상자(과 표 영역) 바깥에 있는 비백색 시각 영역을 찾아 크롭하고
+     * PNG로 인코딩해 [OcrPage.figures]에 담는다.
+     */
+    private fun attachFigures(bitmap: Bitmap, page: OcrPage): OcrPage {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return page
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        return OcrFigureExtractor.extract(w, h, pixels, page)
+    }
+
     private fun showNothingDialog() {
         AlertDialog.Builder(this)
             .setTitle(R.string.ocr_review_title)
@@ -209,6 +232,8 @@ class OcrReviewActivity : AppCompatActivity() {
         pagesBox.removeAllViews()
         editors.clear()
         originalTexts.clear()
+        pageSummaries.clear()
+        for (page in pages) pageSummaries.add(OcrLayout.summarizePage(page))
         btnMake.isEnabled = true
         btnMake.alpha = 1f
 
@@ -237,10 +262,11 @@ class OcrReviewActivity : AppCompatActivity() {
                 typeface = AppFonts.bold(this@OcrReviewActivity)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
+            val summary = pageSummaries.getOrElse(index) { OcrLayout.Summary(0, 0, 0) }
             val tvLines = TextView(this).apply {
                 val lineCount = page.lines.count { it.text.isNotBlank() }
-                text = getString(R.string.ocr_status, index + 1, page.plainText().length)
-                if (lineCount == 0) setTextColor(ContextCompat.getColor(this@OcrReviewActivity, R.color.badge_pdf_ink))
+                text = getString(R.string.ocr_page_summary, index + 1, summary.paragraphs, summary.tables, summary.figures)
+                if (lineCount == 0 && summary.figures == 0) setTextColor(ContextCompat.getColor(this@OcrReviewActivity, R.color.badge_pdf_ink))
                 else setTextColor(ContextCompat.getColor(this@OcrReviewActivity, R.color.ink_soft))
                 textSize = 13f
                 typeface = AppFonts.regular(this@OcrReviewActivity)
@@ -321,9 +347,17 @@ class OcrReviewActivity : AppCompatActivity() {
     }
 
     private fun updateStatus() {
+        var paragraphs = 0
+        var tables = 0
+        var figures = 0
+        for (s in pageSummaries) {
+            paragraphs += s.paragraphs
+            tables += s.tables
+            figures += s.figures
+        }
         var chars = 0
         for (e in editors) chars += e.text?.length ?: 0
-        tvStatus.text = getString(R.string.ocr_status, pages.size, chars)
+        tvStatus.text = getString(R.string.ocr_status_all, pages.size, paragraphs, tables, figures, chars)
     }
 
     // ---------------------------------------------------------------------------------------
@@ -349,8 +383,10 @@ class OcrReviewActivity : AppCompatActivity() {
 
         worker.execute {
             var outFile: File? = null
+            var summary = OcrLayout.Summary(0, 0, 0)
             try {
                 val doc = OcrLayout.toDocument("글자 추출", pages, edited)
+                summary = OcrLayout.summarize(doc)
                 val out = File(LocalFileCache.exportsDir(applicationContext), outName)
                 assets.open(HWPX_SKELETON).use { template ->
                     HwpxWriter.writeFile(doc, template, out)
@@ -359,6 +395,7 @@ class OcrReviewActivity : AppCompatActivity() {
             } catch (_: Throwable) {
                 outFile = null
             }
+            val resultSummary = summary
             runOnUiThread {
                 if (destroyed) return@runOnUiThread
                 busy = false
@@ -375,18 +412,13 @@ class OcrReviewActivity : AppCompatActivity() {
                         .setPositiveButton(R.string.close, null)
                         .show()
                 } else {
-                    showReadyDialog(file)
+                    showReadyDialog(file, resultSummary)
                 }
             }
         }
     }
 
-    private fun showReadyDialog(file: File) {
-        val items = arrayOf(
-            getString(R.string.ocr_open),
-            getString(R.string.pdf_share),
-            getString(R.string.pdf_save)
-        )
+    private fun showReadyDialog(file: File, summary: OcrLayout.Summary) {
         AlertDialog.Builder(this)
             .setTitle(R.string.ocr_ready_title)
             .setMessage(
@@ -394,17 +426,15 @@ class OcrReviewActivity : AppCompatActivity() {
                     R.string.ocr_ready_body,
                     file.name,
                     RecentFormat.formatSize(file.length()),
-                    pages.size
+                    pages.size,
+                    summary.paragraphs,
+                    summary.tables,
+                    summary.figures
                 )
             )
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> openFile(file)
-                    1 -> shareFile(file)
-                    2 -> saveFileToDevice(file)
-                }
-            }
-            .setNegativeButton(R.string.close, null)
+            .setPositiveButton(R.string.ocr_open) { _, _ -> openFile(file) }
+            .setNeutralButton(R.string.pdf_share) { _, _ -> shareFile(file) }
+            .setNegativeButton(R.string.pdf_save) { _, _ -> saveFileToDevice(file) }
             .show()
     }
 

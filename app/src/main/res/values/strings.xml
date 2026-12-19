@@ -420,18 +420,20 @@
     <!-- v2.1.0: 글자 추출(OCR) → 한글(.hwpx) -->
     <string name="ocr_title">글자 추출 → 한글(.hwpx)</string>
     <string name="ocr_review_title">글자 추출 결과</string>
-    <string name="ocr_review_hint">사진에서 글자를 읽었어요. 틀린 글자를 눌러 고친 뒤 한글 파일로 만드세요. 표는 자동으로 표로 정리돼요.</string>
+    <string name="ocr_review_hint">사진에서 글자를 읽었어요. 틀린 글자를 고친 뒤 한글 파일로 만드세요. 표는 표로, 그래프·그림·도장은 원래 위치에 그림으로 들어가요.</string>
     <string name="ocr_reading">%1$d / %2$d쪽 글자를 읽는 중이에요…</string>
     <string name="ocr_page_label">%1$d쪽</string>
     <string name="ocr_status">%1$d쪽 · %2$d자</string>
+    <string name="ocr_status_all">전체 %1$d쪽 · 문단 %2$d · 표 %3$d · 그림 %4$d · %5$d자</string>
+    <string name="ocr_page_summary">%1$d쪽 · 문단 %2$d · 표 %3$d · 그림 %4$d</string>
     <string name="ocr_make_hwpx">한글(.hwpx)로 만들기</string>
     <string name="ocr_making">한글 파일을 만드는 중이에요…</string>
     <string name="ocr_engine_unavailable">글자 인식 엔진을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.</string>
     <string name="ocr_nothing_recognized">글자를 찾지 못했어요. 더 밝고 또렷하게 다시 찍어 주세요.</string>
     <string name="ocr_failed">글자를 읽지 못했어요. 사진을 확인하고 다시 시도해 주세요.</string>
     <string name="ocr_ready_title">📝 한글(.hwpx) 파일을 만들었어요</string>
-    <string name="ocr_ready_body">%1$s (%2$s · %3$d쪽)\n\n바로 열어 보거나, 카카오톡·문자로 보내거나, 폰에 저장할 수 있어요.</string>
-    <string name="ocr_open">열어보기</string>
+    <string name="ocr_ready_body">%1$s (%2$s · %3$d쪽)\n문단 %4$d · 표 %5$d · 그림 %6$d\n\n지금 열어 보거나, 카카오톡·문자로 보내거나, 폰에 저장할 수 있어요.</string>
+    <string name="ocr_open">새빛 뷰어로 열기</string>
     <string name="ocr_output_name">글자추출-%1$s.hwpx</string>
     <string name="ocr_save_ok">폰에 저장했어요.</string>
     <string name="ocr_save_failed">저장하지 못했어요.</string>

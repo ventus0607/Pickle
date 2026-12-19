@@ -5,14 +5,14 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 16 (API 36)
 - 패키지: `com.saebit.viewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v2.1.0** (versionCode 17)
+- 현재 버전: **v2.2.0** (versionCode 18)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v2.1.0.apk](https://github.com/ventus0607/Pickle/releases/download/v2.1.0/SaebitViewer-v2.1.0.apk)
+- 최신 APK: [SaebitViewer-v2.2.0.apk](https://github.com/ventus0607/Pickle/releases/download/v2.2.0/SaebitViewer-v2.2.0.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v2.1.0은 v2.0.0·v1.9.0·v1.8.1 이하와 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, 이미 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다. (패키지 이름은 v2.0.0부터 `com.saebit.viewer`)
+- v2.2.0은 v2.1.0·v2.0.0·v1.9.0·v1.8.1 이하와 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, 이미 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다. (패키지 이름은 v2.0.0부터 `com.saebit.viewer`)
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -25,6 +25,7 @@
 | 파일 열기 | `ACTION_OPEN_DOCUMENT`로 `.pdf`, `.hwp`, `.hwpx`, `.xlsx`, `.xls`, `.csv`, `.docx`, `.txt`, `.zip` 선택. 다른 앱에서 공유(`ACTION_SEND`)·열기(`ACTION_VIEW`)도 지원 |
 | 📷 카메라 연속 스캔 → PDF (v2.1.0) | 첫 화면 **`카메라 스캔`** 타일 → 시스템 카메라로 서류를 **1장~여러 장 연속 촬영**(`다음 장 찍기`, 띠에 번호순으로 쌓임, ✕로 빼기, `갤러리에서 추가`) → `완료` → **보정 · 순서** 화면에서 **`원본` / `문서 선명` / `흑백 스캔`** 필터 선택(기울기 자동 보정 ±8° · 대비/레벨 · 샤프닝 · Otsu 흑백 이진화 — 썸네일이 바로 바뀌어 확인 가능) → 순서·90° 회전 정리 → **`PDF 만들기`** → A4 한 쪽씩 담긴 PDF 생성·뷰어 열기(공유·인쇄·저장). 갤러리 사진 선택도 같은 보정·순서 파이프라인을 거침 |
 | 🔤 글자 추출(OCR) → 한글 `.hwpx` (v2.1.0) | 첫 화면 **`글자 추출 → 한글`** 타일 → `카메라로 찍어 글자 추출` 또는 `갤러리 사진에서 글자 추출` → **Google ML Kit Text Recognition Korean(bundled, 오프라인)** 으로 한글·영문·숫자 인식 → 쪽마다 사진 미리보기 + **고칠 수 있는 글자 상자** → **`한글(.hwpx)로 만들기`**. 간격이 넓은 줄은 **표**로 묶고 단어 위치로 열을 채우며, 줄·문단·쪽 나눔·소제목을 살려 표준 HWPX(`mimetype` 저장 + `Contents/header.xml`·`section0.xml`·`content.hpf` 등) 생성 → **열어보기 / 공유 / 폰에 저장**. 만든 파일은 앱 뷰어로 표·글자가 그대로 보이고 `HwpxParser` 왕복 테스트로 검증 |
+| 🖼️ OCR 표·그래프 복원 (v2.2.0) | 사진 속 **표를 편집 가능한 한글 표(`hp:tbl`)로**, **그래프·도표·그림·도장은 원래 Y위치에 크롭한 그림(`hp:pic`, `BinData/`)으로** 넣습니다. ML Kit OCR 좌표의 Y가 겹치는 줄을 행으로 묶고 X열 정렬이 반복되는 영역을 표로 검출(열 너비는 실제 좌표 간격 비례), 글자 상자·표 밖의 비백색 시각 영역을 연결 조각으로 찾아 PNG로 크롭·삽입. 결과 화면에 쪽별·전체 **문단·표·그림 개수 요약**과 **`새빛 뷰어로 열기`** 버튼. 오프라인 전용(서버비 0원) |
 | 풀 로고 · 아이콘 통일 (v2.1.0) | `SAEBIT CONSULTING` 글자까지 들어간 **풀 로고**를 런처 아이콘(레거시·원형·적응형 전경 전 해상도), Play 스토어 512 아이콘, 첫 화면 왼쪽 맨 위 헤더 로고에 통일 적용 |
 | UI 리뉴얼 (v2.1.0) | 첫 화면을 **`문서 열기`**(PDF·한글·모든 파일)와 **`문서 만들기 · 변환`**(카메라 스캔 · 사진→PDF · 글자 추출→한글 · PDF 합치기/빼기) 2×2 타일 + 면허 체크리스트 카드 + 최근 문서 카드로 재구성. 문서 보기·PDF 도구·사진 선택·보정/순서·상담 시트 모두 흰 상단 바·둥근 카드·밝은 상태 표시줄로 통일 |
 | 카톡·문자 첨부파일 | 카카오톡·삼성 메시지의 `content://`/`file://` 첨부파일을 열 때 **앱 선택 목록에 뜸**. 확장자가 숨겨진 URI도 표시 이름 + 매직 바이트(`%PDF`, ZIP `PK`, OLE2 `D0 CF 11 E0` + `HWP Document File`/`Workbook`)로 형식을 판별 |
@@ -91,11 +92,13 @@ MomDocViewer/
       │  │  ├─ PdfToolsActivity.kt   # (v2.0.0) PDF 합치기·쪽별 썸네일 선택 화면
       │  │  ├─ ScanFilter.kt         # (v2.1.0) 원본·문서 선명·흑백 스캔 필터 + 기울기 자동 보정·레벨·Otsu 계산(단위 테스트)
       │  │  ├─ ScanCaptureActivity.kt # (v2.1.0) 카메라 연속 촬영·갤러리 추가 화면
-      │  │  ├─ OcrModels.kt          # (v2.1.0) OCR 결과 모델 + 표/문단 배치 분석 OcrLayout(단위 테스트)
+      │  │  ├─ OcrModels.kt          # (v2.1.0→v2.2.0) OCR 결과 모델 + 문단·표·그림 배치(OcrLayout) · 요약(단위 테스트)
+      │  │  ├─ OcrTables.kt         # (v2.2.0) Y행 묶음 + X열 정렬 반복으로 표 검출 · 열 너비 계산(단위 테스트)
+      │  │  ├─ OcrFigures.kt        # (v2.2.0) 그래프·그림·도장 영역 검출·크롭·PNG 인코딩(OcrFigureDetector·PngEncoder, 단위 테스트)
       │  │  ├─ OcrEngine.kt          # (v2.1.0) ML Kit Korean(bundled) 글자 인식기 래퍼
-      │  │  ├─ HwpDocument.kt        # (v2.1.0) OCR 결과를 한글 문서 블록(문단·표)으로 담는 모델
-      │  │  ├─ HwpxWriter.kt         # (v2.1.0) 문단·표 → 표준 HWPX ZIP 생성(뼈대 패치, 순수 Kotlin·단위 테스트)
-      │  │  ├─ OcrReviewActivity.kt  # (v2.1.0) 글자 추출 결과 편집·한글(.hwpx) 생성·공유·저장·열기 화면
+      │  │  ├─ HwpDocument.kt        # (v2.1.0→v2.2.0) OCR 결과를 한글 문서 블록(문단·표·그림)으로 담는 모델
+      │  │  ├─ HwpxWriter.kt         # (v2.1.0→v2.2.0) 문단·표·그림 → 표준 HWPX ZIP 생성(뼈대 패치, BinData·manifest·hp:pic, 순수 Kotlin·단위 테스트)
+      │  │  ├─ OcrReviewActivity.kt  # (v2.1.0→v2.2.0) 글자 추출 결과 편집·요약·한글(.hwpx) 생성·공유·저장·열기 화면
       │  │  ├─ AppFonts.kt            # (v1.8) Pretendard Regular/Medium/Bold 글꼴 도우미
       │  │  ├─ DocumentActivity.kt    # 보기·검색(정확 강조)·글자 선택 복사·펜·제목 편집·공유·인쇄·PDF 변환·ZIP 목록
       │  │  ├─ FileTypeDetector.kt    # PDF/HWP/HWPX/XLSX/XLS/CSV/DOCX/TXT/ZIP 판별
@@ -160,7 +163,8 @@ MomDocViewer/
          │  ├─ PdfToolkitTest.kt / HwpxRealChecklistTest.kt / StampImageV2Test.kt / V2FeaturesTest.kt  # (v2.0.0) PDF 합치기·추출, 실제 HWPX 표, 도장 옵션, 4대 기능 연결 검증
          │  ├─ HwpxWriterTest.kt  # (v2.1.0) HWPX 생성 → HwpxParser 왕복, OCR 표/문단 배치, 스캔 필터·기울기 계산 검증
          │  ├─ V21FeaturesTest.kt # (v2.1.0) 버전·ML Kit·풀 로고·홈 타일·스캔/OCR 연결·리소스 무결성 검증
-         └─ resources/  # generate.py로 만든 테스트 문서들 + hwpx_skeleton.hwpx (v2.1.0)
+         │  ├─ V22OcrTableFigureTest.kt # (v2.2.0) 픽스처 비트맵 표·그래프·도장 → HWPX → HwpxParser 왕복, 표/그림 검출 단위 검증
+         └─ resources/  # generate.py로 만든 테스트 문서들 + hwpx_skeleton.hwpx (v2.1.0) + ocr-page-fixture.png/.lines.txt (v2.2.0)
 ```
 
 ## 빌드 방법
@@ -245,3 +249,4 @@ python3 tools/test-fixtures/generate.py
 - 앱 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (v1.3.9, SIL Open Font License 1.1 · 라이선스 전문 `app/src/main/assets/fonts/Pretendard-OFL.txt`)
 - 사진·스캔 글자 추출(OCR): [Google ML Kit Text Recognition Korean (bundled)](https://developers.google.com/ml-kit/vision/text-recognition/v2/android) (`com.google.mlkit:text-recognition-korean:16.0.1`, ML Kit Terms of Service · 모델 내장으로 오프라인 동작)
 - v2.1.0부터 OCR 네이티브 라이브러리 포함으로 APK/AAB에는 실제 휴대폰용 ABI(`arm64-v8a`, `armeabi-v7a`)만 들어갑니다(x86/x86_64 에뮬레이터용 제외). GitHub APK 34.5MB · Play 신규 설치 19.2MB.
+- v2.2.0 표·그림 복원은 추가 라이브러리·서버 없이 순수 Kotlin(Deflater PNG 인코딩 포함)으로 구현했습니다.

@@ -11,8 +11,8 @@ android {
         applicationId = "com.saebit.viewer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 17
-        versionName = "2.1.0"
+        versionCode = 18
+        versionName = "2.2.0"
         // v2.1.0: ML Kit OCR 네이티브 라이브러리(ABI당 11MB)를 실제 휴대폰용 ARM 두 개만 넣는다
         // (x86/x86_64 에뮬레이터용은 빼서 APK·AAB 크기를 줄인다)
         ndk {
