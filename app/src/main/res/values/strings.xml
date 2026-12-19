@@ -295,4 +295,79 @@
     <string name="consult_kakao_hint">카카오톡 채널 상담으로 바로 연결돼요.</string>
     <string name="consult_phone_no_app">이 기기에서 전화 앱을 찾지 못했어요.</string>
     <string name="consult_close">닫기</string>
+
+    <!-- v2.0.0: PDF 합치기 · 페이지 골라 빼기 -->
+    <string name="pdf_tools_button">📑 PDF 합치기 · 페이지 골라 빼기</string>
+    <string name="pdf_tools_mode_title">PDF로 무엇을 할까요?</string>
+    <string name="pdf_tools_mode_merge">📑 PDF 여러 개를 하나로 합치기</string>
+    <string name="pdf_tools_mode_extract">✂️ PDF에서 원하는 페이지만 빼기</string>
+    <string name="pdf_tools_merge_title">PDF 합치기</string>
+    <string name="pdf_tools_extract_title">PDF 페이지 골라 빼기</string>
+    <string name="pdf_tools_merge_hint">합칠 PDF를 2개 이상 고르세요. 고른 순서대로 합쳐지며, 아래 ▲ ▼ 로 순서를 바꾸고 ✕ 로 뺄 수 있어요.</string>
+    <string name="pdf_tools_extract_hint">PDF를 하나 고르면 쪽별 미리보기가 나옵니다. 새 PDF에 남길 페이지만 체크하세요.</string>
+    <string name="pdf_tools_default_name">PDF</string>
+    <string name="pdf_tools_merge_empty">합칠 PDF가 아직 없어요.\n아래 ‘PDF 고르기’를 눌러 2개 이상 골라 주세요.</string>
+    <string name="pdf_tools_merge_pick">PDF 고르기</string>
+    <string name="pdf_tools_merge_add">PDF 더 고르기</string>
+    <string name="pdf_tools_merge_action">하나로 합치기 (%1$d개)</string>
+    <string name="pdf_tools_merge_action_short">하나로 합치기</string>
+    <string name="pdf_tools_merge_need_two">PDF를 2개 이상 골라 주세요.</string>
+    <string name="pdf_tools_merge_status">PDF %1$d개 · 모두 %2$d쪽</string>
+    <string name="pdf_tools_extract_pick">PDF 고르기</string>
+    <string name="pdf_tools_extract_other">다른 PDF 고르기</string>
+    <string name="pdf_tools_extract_empty">PDF를 하나 골라 주세요.\n쪽별 미리보기를 보고 남길 페이지를 체크할 수 있어요.</string>
+    <string name="pdf_tools_render_failed">미리보기를 만들지 못했어요. 다른 PDF로 다시 시도해 주세요.</string>
+    <string name="pdf_tools_select_all">전체 선택</string>
+    <string name="pdf_tools_select_none">전체 해제</string>
+    <string name="pdf_tools_extract_count">%1$d쪽 중 %2$d쪽 선택</string>
+    <string name="pdf_tools_extract_action">선택한 %1$d쪽으로 새 PDF 만들기</string>
+    <string name="pdf_tools_extract_action_short">새 PDF 만들기</string>
+    <string name="pdf_tools_extract_need_one">새 PDF에 남길 페이지를 1쪽 이상 체크해 주세요.</string>
+    <string name="pdf_tools_page_item">%1$d쪽</string>
+    <string name="pdf_tools_page_count">모두 %1$d쪽</string>
+    <string name="pdf_tools_pages_count">%1$d쪽</string>
+    <string name="pdf_tools_loading">PDF를 살펴보는 중이에요…\n잠시만 기다려 주세요</string>
+    <string name="pdf_tools_rendering">PDF 쪽 미리보기를 만드는 중이에요…\n잠시만 기다려 주세요</string>
+    <string name="pdf_tools_working">새 PDF를 만드는 중이에요…\n잠시만 기다려 주세요</string>
+    <string name="pdf_tools_pick_failed">PDF 선택 화면을 열지 못했어요.</string>
+    <string name="pdf_tools_error_title">PDF 작업</string>
+    <string name="pdf_tools_failed">PDF를 처리하지 못했어요.\n파일이 손상되지 않았는지 확인해 주세요.</string>
+    <string name="pdf_tools_encrypted">비밀번호가 걸린 PDF는 합치거나 페이지를 나눌 수 없어요.\n비밀번호를 푼 사본으로 다시 시도해 주세요.</string>
+    <string name="pdf_tools_cannot_read">PDF를 읽지 못했어요. 다른 파일을 골라 주세요.</string>
+    <string name="pdf_tools_cannot_read_count">PDF %1$d개는 읽지 못해 빠졌어요.</string>
+    <string name="pdf_tools_ready_title">📄 새 PDF 파일을 만들었어요</string>
+    <string name="pdf_tools_ready_body">%1$s (%2$s · %3$d쪽)\n\n카카오톡·문자로 바로 보내거나, 폰에 저장할 수 있어요.</string>
+    <string name="pdf_tools_merge_output_name">합친문서-%1$s.pdf</string>
+    <string name="pdf_tools_extract_output_name">%1$s-선택쪽-%2$s.pdf</string>
+
+    <!-- v2.0.0: 공사업 면허 체크리스트 기본 문서 · 새빛노트 블로그 -->
+    <string name="checklist_button">📋 공사업 면허 체크리스트 보기</string>
+    <string name="checklist_open_failed">면허 체크리스트를 열지 못했어요.</string>
+    <string name="consult_checklist_cta">📋 공사업 면허 체크리스트 보기</string>
+    <string name="consult_blog_cta">📖 새빛노트 블로그 보기</string>
+    <string name="consult_blog_desc">새빛노트 블로그 saebitgrow.com 열기</string>
+
+    <!-- v2.0.0: 도장·서명 보관함 · 카메라 촬영 · 흰 배경/대비 옵션 -->
+    <string name="stamp_library_title">도장·서명 보관함</string>
+    <string name="stamp_library_empty">저장된 도장·서명이 없어요.\n아래 ‘새 도장·서명 만들기’를 눌러 추가하세요.</string>
+    <string name="stamp_place_button">붙이기</string>
+    <string name="stamp_new_button_short">＋ 새 도장·서명 만들기</string>
+    <string name="stamp_manage">이름 바꾸기 · 지우기</string>
+    <string name="stamp_manage_title">저장된 도장·서명 관리</string>
+    <string name="stamp_manage_item_title">‘%1$s’을(를) 어떻게 할까요?</string>
+    <string name="stamp_manage_rename">이름 바꾸기</string>
+    <string name="stamp_manage_delete">지우기</string>
+    <string name="stamp_rename_title">도장·서명 이름 바꾸기</string>
+    <string name="stamp_rename_hint">이름</string>
+    <string name="stamp_renamed">이름을 바꿨어요.</string>
+    <string name="stamp_rename_failed">이름을 바꾸지 못했어요.</string>
+    <string name="stamp_from_camera">카메라로 찍어 만들기 (흰 배경은 투명하게)</string>
+    <string name="stamp_camera_no_app">이 기기에서 카메라를 찾지 못했어요.</string>
+    <string name="stamp_camera_failed">사진을 찍지 못했어요. 카메라로 다시 시도해 주세요.</string>
+    <string name="stamp_preview_title">도장·서명 사진 확인</string>
+    <string name="stamp_preview_hint">저장하기 전에 모양을 확인하세요. 회색 바탕은 투명해진 부분이에요.</string>
+    <string name="stamp_option_white">흰 배경 지우기 (추천)</string>
+    <string name="stamp_option_white_contrast">흰 배경 지우기 + 진하게 (대비 보정)</string>
+    <string name="stamp_option_original">원본 그대로 (배경 유지)</string>
+    <string name="stamp_processing">도장·서명을 준비하는 중이에요…</string>
 </resources>

@@ -34,7 +34,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -151,6 +154,20 @@ class DocumentActivity : AppCompatActivity() {
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val uri = result.data?.data ?: return@registerForActivityResult
         importStampFromUri(uri)
+    }
+
+    // v2.0.0: 카메라로 도장·서명 사진 찍기
+    private var pendingStampCameraFile: File? = null
+    private val stampCameraLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { ok ->
+        val file = pendingStampCameraFile
+        pendingStampCameraFile = null
+        if (!ok || file == null || !file.isFile || file.length() <= 0L) {
+            toast(getString(R.string.stamp_camera_failed))
+            return@registerForActivityResult
+        }
+        importStampFromUri(Uri.fromFile(file))
     }
 
     private val savePdfLauncher = registerForActivityResult(
@@ -2350,43 +2367,221 @@ class DocumentActivity : AppCompatActivity() {
             showStampCreateDialog()
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.stamp_chooser_title)
-            .setItems(stamps.map { it.name }.toTypedArray()) { _, which ->
-                val chosen = stamps[which]
+        // v2.0.0: 이름만 나열하던 목록을 미리보기 썸네일이 있는 ‘도장·서명 보관함’으로 바꿨다.
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(6))
+        }
+        root.addView(TextView(this).apply {
+            text = getString(R.string.stamp_library_title)
+            textSize = 21f
+            typeface = AppFonts.bold(this@DocumentActivity)
+            setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink))
+        })
+        root.addView(TextView(this).apply {
+            text = getString(R.string.stamp_chooser_title)
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink_muted))
+            setPadding(0, dp(2), 0, dp(6))
+        })
+
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dialog: AlertDialog? = null
+        for ((index, stamp) in stamps.withIndex()) {
+            if (index > 0) {
+                list.addView(View(this).apply {
+                    setBackgroundColor(ContextCompat.getColor(this@DocumentActivity, R.color.border_light))
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                isClickable = true
+                isFocusable = true
+                val attrs = intArrayOf(android.R.attr.selectableItemBackground)
+                val typed = obtainStyledAttributes(attrs)
+                background = typed.getDrawable(0)
+                typed.recycle()
+                contentDescription = getString(R.string.stamp_selected_label, stamp.name)
+            }
+            val thumbFile = stampStore.file(stamp.id)
+            val thumbBmp = if (thumbFile != null) decodeScaledBitmap(thumbFile, 140) else null
+            val thumb = ImageView(this).apply {
+                setImageBitmap(thumbBmp)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(Color.parseColor("#EEF1F5"))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                layoutParams = LinearLayout.LayoutParams(dp(58), dp(58))
+            }
+            val nameView = TextView(this).apply {
+                text = stamp.name
+                textSize = 17f
+                typeface = AppFonts.bold(this@DocumentActivity)
+                setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink))
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    leftMargin = dp(12)
+                    rightMargin = dp(8)
+                }
+            }
+            val placeView = TextView(this).apply {
+                text = getString(R.string.stamp_place_button)
+                textSize = 16f
+                typeface = AppFonts.bold(this@DocumentActivity)
+                setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.primary))
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }
+            row.addView(thumb)
+            row.addView(nameView)
+            row.addView(placeView)
+            row.setOnClickListener {
+                dialog?.dismiss()
                 refreshStampBitmapsThen {
-                    if (stampBitmaps.containsKey(chosen.id)) {
-                        enterStampMode(chosen)
+                    if (stampBitmaps.containsKey(stamp.id)) {
+                        enterStampMode(stamp)
                     } else {
                         toast(getString(R.string.stamp_save_failed))
                     }
                 }
             }
-            .setPositiveButton(R.string.stamp_new) { _, _ -> showStampCreateDialog() }
-            .setNeutralButton(R.string.stamp_delete_menu) { _, _ -> showStampDeleteDialog(stamps) }
+            list.addView(row)
+        }
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(300)
+            )
+        }
+        root.addView(scroll)
+
+        fun libraryButton(label: String, primary: Boolean, onClick: () -> Unit): MaterialButton =
+            MaterialButton(this).apply {
+                text = label
+                textSize = 16f
+                isAllCaps = false
+                minHeight = dp(50)
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@DocumentActivity,
+                        if (primary) R.color.primary else R.color.ink_muted
+                    )
+                )
+                backgroundTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(
+                        this@DocumentActivity,
+                        if (primary) R.color.primary_light else R.color.surface
+                    )
+                )
+                cornerRadius = dp(12)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(6) }
+                setOnClickListener { onClick() }
+            }
+        root.addView(libraryButton(getString(R.string.stamp_new_button_short), true) {
+            dialog?.dismiss()
+            showStampCreateDialog()
+        })
+        root.addView(libraryButton(getString(R.string.stamp_manage), false) {
+            dialog?.dismiss()
+            showStampManageDialog()
+        })
+
+        dialog = AlertDialog.Builder(this)
+            .setView(root)
+            .setNegativeButton(R.string.close, null)
+            .create()
+        dialog.show()
+    }
+
+    /** v2.0.0: 저장된 도장·서명의 이름 바꾸기 · 지우기 */
+    private fun showStampManageDialog() {
+        val stamps = try {
+            stampStore.list()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (stamps.isEmpty()) {
+            toast(getString(R.string.stamp_none_saved))
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.stamp_manage_title)
+            .setItems(stamps.map { it.name }.toTypedArray()) { _, which ->
+                showStampItemManageDialog(stamps[which])
+            }
             .setNegativeButton(R.string.close, null)
             .show()
     }
 
-    private fun showStampDeleteDialog(stamps: List<Stamp>) {
-        if (stamps.isEmpty()) return
+    private fun showStampItemManageDialog(stamp: Stamp) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.stamp_manage_item_title, stamp.name))
+            .setItems(
+                arrayOf(
+                    getString(R.string.stamp_manage_rename),
+                    getString(R.string.stamp_manage_delete)
+                )
+            ) { _, which ->
+                if (which == 0) showStampRenameDialog(stamp) else confirmDeleteStamp(stamp)
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showStampRenameDialog(stamp: Stamp) {
+        val input = EditText(this).apply {
+            setText(stamp.name)
+            hint = getString(R.string.stamp_rename_hint)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+            selectAll()
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.stamp_rename_title)
+            .setView(padded(input))
+            .setPositiveButton(R.string.title_edit_save) { _, _ ->
+                val next = input.text.toString().trim().ifBlank { stamp.name }
+                val ok = try {
+                    stampStore.rename(stamp.id, next)
+                } catch (_: Exception) {
+                    false
+                }
+                if (ok) {
+                    toast(getString(R.string.stamp_renamed))
+                    if (activeStampId == stamp.id) {
+                        tvStampLabel.text = getString(R.string.stamp_selected_label, next)
+                    }
+                } else {
+                    toast(getString(R.string.stamp_rename_failed))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmDeleteStamp(stamp: Stamp) {
         AlertDialog.Builder(this)
             .setTitle(R.string.stamp_delete_title)
-            .setItems(stamps.map { it.name }.toTypedArray()) { _, which ->
-                val target = stamps[which]
+            .setMessage(getString(R.string.stamp_manage_item_title, stamp.name))
+            .setPositiveButton(R.string.stamp_delete_confirm) { _, _ ->
                 val ok = try {
-                    stampStore.delete(target.id)
+                    stampStore.delete(stamp.id)
                 } catch (_: Exception) {
                     false
                 }
                 if (ok) {
                     toast(getString(R.string.stamp_deleted))
                     refreshStampBitmapsThen {
-                        if (activeStampId == target.id) setStampMode(false)
+                        if (activeStampId == stamp.id) setStampMode(false)
                     }
                 }
             }
-            .setNegativeButton(R.string.close, null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -2396,10 +2591,15 @@ class DocumentActivity : AppCompatActivity() {
             .setItems(
                 arrayOf(
                     getString(R.string.stamp_from_gallery),
+                    getString(R.string.stamp_from_camera),
                     getString(R.string.stamp_draw_signature)
                 )
             ) { _, which ->
-                if (which == 0) launchStampGalleryPicker() else showSignatureDialog()
+                when (which) {
+                    0 -> launchStampGalleryPicker()
+                    1 -> launchStampCamera()
+                    else -> showSignatureDialog()
+                }
             }
             .setNegativeButton(R.string.close, null)
             .show()
@@ -2428,32 +2628,155 @@ class DocumentActivity : AppCompatActivity() {
         }
     }
 
-    /** Turns a picked gallery photo into a transparent-background stamp PNG and saves it. */
+    /** v2.0.0: 카메라 앱을 열어 사진을 찍고 도장·서명 후보로 불러온다. */
+    private fun launchStampCamera() {
+        try {
+            val dir = File(cacheDir, "stamp_camera").apply { mkdirs() }
+            val file = File(dir, "stamp_" + System.currentTimeMillis() + ".jpg")
+            pendingStampCameraFile = file
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            stampCameraLauncher.launch(uri)
+        } catch (_: Exception) {
+            pendingStampCameraFile = null
+            toast(getString(R.string.stamp_camera_no_app))
+        }
+    }
+
+    /** v2.0.0: 고른 사진을 디코드해 흰 배경/대비 옵션 미리보기 창을 띄운다. */
     private fun importStampFromUri(uri: Uri) {
+        showLoading(getString(R.string.stamp_processing))
+        worker.execute {
+            val decoded = try {
+                ImagesToPdf.loadBitmap(applicationContext, uri, 900)
+            } catch (_: Throwable) {
+                null
+            }
+            runOnUiThread {
+                if (isDestroyed) {
+                    try { decoded?.recycle() } catch (_: Exception) {}
+                    return@runOnUiThread
+                }
+                loadingBox.visibility = View.GONE
+                if (decoded == null) {
+                    toast(getString(R.string.stamp_save_failed))
+                    return@runOnUiThread
+                }
+                showStampPreviewDialog(decoded)
+            }
+        }
+    }
+
+    /**
+     * v2.0.0 — 도장·서명 사진 확인창.
+     * 흰 배경 지우기 / 진하게(대비 보정) / 원본 그대로 중 하나를 골라 회색 바탕 위에서
+     * 투명해진 모습을 확인한 뒤 저장한다.
+     */
+    private fun showStampPreviewDialog(source: Bitmap) {
+        val preview = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(Color.parseColor("#E7EAEE"))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(230)
+            )
+        }
+        val radio = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        var option = StampImage.PREP_WHITE
+        val options = listOf(
+            StampImage.PREP_WHITE to R.string.stamp_option_white,
+            StampImage.PREP_WHITE_CONTRAST to R.string.stamp_option_white_contrast,
+            StampImage.PREP_ORIGINAL to R.string.stamp_option_original
+        )
+        for ((value, label) in options) {
+            val rb = RadioButton(this).apply {
+                id = View.generateViewId()
+                tag = value
+                text = getString(label)
+                textSize = 16f
+                isChecked = value == option
+                setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink))
+            }
+            radio.addView(rb)
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(0))
+        }
+        root.addView(TextView(this).apply {
+            text = getString(R.string.stamp_preview_hint)
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@DocumentActivity, R.color.ink_muted))
+            setPadding(0, 0, 0, dp(8))
+        })
+        root.addView(preview)
+        root.addView(radio, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(6) })
+
+        var previewToken = 0
+        fun renderPreview(value: Int) {
+            option = value
+            previewToken++
+            val token = previewToken
+            worker.execute {
+                val bmp = try {
+                    processStampBitmap(source, value)
+                } catch (_: Throwable) {
+                    null
+                }
+                runOnUiThread {
+                    if (isDestroyed || token != previewToken) return@runOnUiThread
+                    if (bmp != null) preview.setImageBitmap(bmp)
+                }
+            }
+        }
+        radio.setOnCheckedChangeListener { _, checkedId ->
+            val value = radio.findViewById<RadioButton>(checkedId)?.tag as? Int
+                ?: return@setOnCheckedChangeListener
+            renderPreview(value)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.stamp_preview_title)
+            .setView(root)
+            .setPositiveButton(R.string.signature_save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                previewToken++
+                dialog.dismiss()
+                saveProcessedStamp(source, option)
+            }
+        }
+        dialog.show()
+        renderPreview(option)
+    }
+
+    /** v2.0.0: 고른 옵션으로 도장·서명 PNG를 만들어 저장한다. */
+    private fun saveProcessedStamp(source: Bitmap, option: Int) {
+        showLoading(getString(R.string.stamp_processing))
         worker.execute {
             var added: Stamp? = null
             try {
-                val decoded = ImagesToPdf.loadBitmap(applicationContext, uri, 900)
-                if (decoded != null) {
-                    val cleaned = processStampBitmap(decoded)
-                    if (hasVisibleInk(cleaned)) {
-                        val bytes = ByteArrayOutputStream().use { out ->
-                            cleaned.compress(Bitmap.CompressFormat.PNG, 100, out)
-                            out.toByteArray()
-                        }
-                        added = stampStore.add(nextStampName(getString(R.string.stamp_name_prefix)), bytes)
+                val prepared = processStampBitmap(source, option)
+                if (hasVisibleInk(prepared)) {
+                    val bytes = ByteArrayOutputStream().use { out ->
+                        prepared.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        out.toByteArray()
                     }
-                    try {
-                        if (cleaned !== decoded) cleaned.recycle()
-                    } catch (_: Exception) {
-                    }
-                    try {
-                        decoded.recycle()
-                    } catch (_: Exception) {
-                    }
+                    added = stampStore.add(nextStampName(getString(R.string.stamp_name_prefix)), bytes)
+                }
+                try { prepared.recycle() } catch (_: Exception) {
+                }
+                try { source.recycle() } catch (_: Exception) {
                 }
             } catch (_: Throwable) {
                 added = null
+            }
+            runOnUiThread {
+                if (!isDestroyed) loadingBox.visibility = View.GONE
             }
             finishStampCreation(added)
         }
@@ -2543,18 +2866,30 @@ class DocumentActivity : AppCompatActivity() {
         return "$prefix ${count + 1}"
     }
 
-    /** Removes the white paper background and trims empty margins (runs on [worker]). */
-    private fun processStampBitmap(src: Bitmap): Bitmap {
-        val work = if (src.isMutable && src.config == Bitmap.Config.ARGB_8888) src
-        else (src.copy(Bitmap.Config.ARGB_8888, true) ?: src)
+    /** v2.0.0: 고른 옵션(흰 배경 지우기 / +대비 보정 / 원본)으로 도장 이미지를 다듬는다. (runs on [worker]) */
+    private fun processStampBitmap(src: Bitmap, option: Int = StampImage.PREP_WHITE): Bitmap {
+        val work = src.copy(Bitmap.Config.ARGB_8888, true) ?: src
         val w = work.width
         val h = work.height
         val pixels = IntArray(w * h)
         work.getPixels(pixels, 0, w, 0, 0, w, h)
-        val cleaned = StampImage.removeNearWhite(pixels)
+        val cleaned = StampImage.prepare(
+            pixels,
+            removeBackground = option != StampImage.PREP_ORIGINAL,
+            boostContrast = option == StampImage.PREP_WHITE_CONTRAST
+        )
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         out.setPixels(cleaned, 0, w, 0, 0, w, h)
-        return cropTransparent(out)
+        if (work !== src) {
+            try { work.recycle() } catch (_: Exception) {
+            }
+        }
+        val cropped = if (option == StampImage.PREP_ORIGINAL) out else cropTransparent(out)
+        if (cropped !== out) {
+            try { out.recycle() } catch (_: Exception) {
+            }
+        }
+        return cropped
     }
 
     private fun hasVisibleInk(bmp: Bitmap): Boolean {

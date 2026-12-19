@@ -67,6 +67,7 @@ object FileTypeDetector {
         "application/hwp+zip",
         "application/hwpx",
         "application/x-hwpx",
+        "application/haansofthwpx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/vnd.ms-excel",
         "text/csv",

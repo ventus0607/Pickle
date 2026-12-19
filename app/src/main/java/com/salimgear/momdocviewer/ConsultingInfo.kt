@@ -18,4 +18,10 @@ object ConsultingInfo {
 
     /** 카카오톡 채널 '채팅하기' 주소 */
     const val KAKAO_CHAT_URL = "https://pf.kakao.com/_xgsHlX/chat"
+
+    /** v2.0.0: 새빛노트 블로그 주소 (안내 시트의 ‘📖 새빛노트 블로그 보기’ 버튼) */
+    const val BLOG_URL = "https://saebitgrow.com"
+
+    /** v2.0.0: 앱에 기본 내장된 공사업 면허 체크리스트 PDF (assets 안 파일 이름) */
+    const val CHECKLIST_ASSET = "새빛컨설팅_공사업면허_체크리스트.pdf"
 }

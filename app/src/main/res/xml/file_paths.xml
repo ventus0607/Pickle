@@ -15,4 +15,8 @@
     <cache-path
         name="annotated"
         path="annotated/" />
+    <!-- v2.0.0: 카메라로 찍은 도장·서명 사진을 카메라 앱에 넘길 때 -->
+    <cache-path
+        name="stamp_camera"
+        path="stamp_camera/" />
 </paths>

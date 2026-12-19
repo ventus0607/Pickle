@@ -110,6 +110,28 @@
                 app:rippleColor="@color/kakao_yellow_pressed" />
         </LinearLayout>
 
+        <!-- v2.0.0: 공사업 면허 체크리스트 기본 문서 바로 열기 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChecklist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minHeight="56dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:singleLine="true"
+            android:maxLines="1"
+            android:text="@string/checklist_button"
+            android:textColor="@color/primary"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="14sp"
+            app:autoSizeMaxTextSize="19sp"
+            app:autoSizeStepGranularity="1sp"
+            app:backgroundTint="@color/primary_light"
+            app:cornerRadius="14dp" />
+
         <!-- v1.7.2: 지문 잠금 켜기/끄기 (첫 화면에서 언제든) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLockToggle"
@@ -200,6 +222,28 @@
             android:singleLine="true"
             android:maxLines="1"
             android:text="@string/photos_to_pdf"
+            android:textColor="@color/primary"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="16sp"
+            app:autoSizeMaxTextSize="22sp"
+            app:autoSizeStepGranularity="1sp"
+            app:backgroundTint="@color/primary_light"
+            app:cornerRadius="18dp" />
+
+        <!-- v2.0.0: PDF 합치기 · 페이지 골라 빼기 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPdfTools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:minHeight="84dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:maxLines="1"
+            android:text="@string/pdf_tools_button"
             android:textColor="@color/primary"
             android:textSize="22sp"
             android:textStyle="bold"

@@ -148,6 +148,49 @@
             android:textColor="@color/ink_muted"
             android:textSize="13sp" />
 
+        <!-- v2.0.0: 공사업 면허 체크리스트 기본 문서 · 새빛노트 블로그 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnConsultChecklist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="58dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:text="@string/consult_checklist_cta"
+            android:textColor="@color/primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="13sp"
+            app:autoSizeMaxTextSize="18sp"
+            app:autoSizeStepGranularity="1sp"
+            app:backgroundTint="@color/primary_light"
+            app:cornerRadius="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnConsultBlog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@string/consult_blog_desc"
+            android:minHeight="58dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:text="@string/consult_blog_cta"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="13sp"
+            app:autoSizeMaxTextSize="18sp"
+            app:autoSizeStepGranularity="1sp"
+            app:backgroundTint="@color/primary"
+            app:cornerRadius="16dp" />
+
+
         <TextView
             android:id="@+id/btnConsultClose"
             android:layout_width="match_parent"

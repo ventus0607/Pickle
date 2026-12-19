@@ -31,6 +31,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOpenHwpx: MaterialButton
     private lateinit var btnOpenAny: MaterialButton
     private lateinit var btnPhotosToPdf: MaterialButton
+    private lateinit var btnPdfTools: MaterialButton
+    private lateinit var btnChecklist: MaterialButton
     private lateinit var recentSection: View
     private lateinit var recentList: LinearLayout
     private lateinit var etRecentSearch: EditText
@@ -79,6 +81,8 @@ class MainActivity : AppCompatActivity() {
         btnOpenHwpx = findViewById(R.id.btnOpenHwpx)
         btnOpenAny = findViewById(R.id.btnOpenAny)
         btnPhotosToPdf = findViewById(R.id.btnPhotosToPdf)
+        btnPdfTools = findViewById(R.id.btnPdfTools)
+        btnChecklist = findViewById(R.id.btnChecklist)
         recentSection = findViewById(R.id.recentSection)
         recentList = findViewById(R.id.recentList)
         etRecentSearch = findViewById(R.id.etRecentSearch)
@@ -91,6 +95,9 @@ class MainActivity : AppCompatActivity() {
         // v1.9.0: 새빛컨설팅 한 줄 브랜드 바 → 업무 안내 바텀시트, 옆 버튼 → 카카오톡 상담 바로 연결
         brandBar.setOnClickListener { showConsultingSheet() }
         btnKakaoQuick.setOnClickListener { openKakaoChat() }
+        // v2.0.0: 기본 내장 면허 체크리스트 · PDF 합치기/페이지 빼기
+        btnChecklist.setOnClickListener { openChecklist() }
+        btnPdfTools.setOnClickListener { showPdfToolsModeDialog() }
 
         // v1.7.2: 선택형 지문 잠금 — 첫 실행에 한 번만 묻고, 첫 화면 버튼으로 언제든 켜고 끈다.
         lock = AppLockController(this, lockOverlay) { updateLockToggle() }
@@ -109,6 +116,7 @@ class MainActivity : AppCompatActivity() {
                     "application/hwp+zip",
                     "application/hwpx",
                     "application/x-hwpx",
+                    "application/haansofthwpx",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     "application/vnd.ms-excel",
@@ -520,8 +528,71 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
             openConsultPhone()
         }
+        view.findViewById<View>(R.id.btnConsultChecklist).setOnClickListener {
+            dialog.dismiss()
+            openChecklist()
+        }
+        view.findViewById<View>(R.id.btnConsultBlog).setOnClickListener {
+            dialog.dismiss()
+            openBlog()
+        }
         view.findViewById<View>(R.id.btnConsultClose).setOnClickListener { dialog.dismiss() }
         dialog.show()
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // v2.0.0: 공사업 면허 체크리스트 기본 문서 · 새빛노트 블로그 · PDF 합치기/페이지 빼기
+    // ---------------------------------------------------------------------------------------
+
+    private fun openChecklist() {
+        worker.execute {
+            val file = ChecklistDoc.ensureCopy(applicationContext)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (file == null) {
+                    Toast.makeText(this, getString(R.string.checklist_open_failed), Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                try {
+                    startActivity(ChecklistDoc.viewIntent(this, file))
+                } catch (_: Exception) {
+                    Toast.makeText(this, getString(R.string.checklist_open_failed), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun openBlog() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ConsultingInfo.BLOG_URL)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, getString(R.string.no_browser), Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.link_open_error), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showPdfToolsModeDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.pdf_tools_mode_title)
+            .setItems(
+                arrayOf(
+                    getString(R.string.pdf_tools_mode_merge),
+                    getString(R.string.pdf_tools_mode_extract)
+                )
+            ) { _, which ->
+                val mode = if (which == 0) PdfToolsActivity.MODE_MERGE else PdfToolsActivity.MODE_EXTRACT
+                try {
+                    startActivity(
+                        Intent(this, PdfToolsActivity::class.java)
+                            .putExtra(PdfToolsActivity.EXTRA_MODE, mode)
+                    )
+                } catch (_: Exception) {
+                    Toast.makeText(this, getString(R.string.recent_open_failed), Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     private fun openKakaoChat() {

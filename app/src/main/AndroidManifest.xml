@@ -46,6 +46,12 @@
             android:exported="false"
             android:label="@string/photo_order_title" />
 
+        <!-- v2.0.0: PDF 합치기 · 페이지 골라 빼기 화면 -->
+        <activity
+            android:name=".PdfToolsActivity"
+            android:exported="false"
+            android:label="@string/pdf_tools_merge_title" />
+
         <activity
             android:name=".DocumentActivity"
             android:exported="true"
@@ -75,6 +81,7 @@
                 <data android:mimeType="application/hwp+zip" />
                 <data android:mimeType="application/hwpx" />
                 <data android:mimeType="application/x-hwpx" />
+                <data android:mimeType="application/haansofthwpx" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
                 <data android:mimeType="application/vnd.ms-excel" />
                 <data android:mimeType="text/csv" />
@@ -150,6 +157,7 @@
                 <data android:mimeType="application/hwp+zip" />
                 <data android:mimeType="application/hwpx" />
                 <data android:mimeType="application/x-hwpx" />
+                <data android:mimeType="application/haansofthwpx" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
                 <data android:mimeType="application/vnd.ms-excel" />
                 <data android:mimeType="text/csv" />

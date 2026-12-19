@@ -5,14 +5,14 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 14 (API 34)
 - 패키지: `com.salimgear.momdocviewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v1.9.0** (versionCode 15)
+- 현재 버전: **v2.0.0** (versionCode 16)
 
 ## 내려받기 (폰에 설치)
 
-- 최신 APK: [SaebitViewer-v1.9.0.apk](https://github.com/ventus0607/Pickle/releases/download/v1.9.0/SaebitViewer-v1.9.0.apk)
+- 최신 APK: [SaebitViewer-v2.0.0.apk](https://github.com/ventus0607/Pickle/releases/download/v2.0.0/SaebitViewer-v2.0.0.apk)
 - 릴리스 페이지: https://github.com/ventus0607/Pickle/releases
 - 요구 사항: Android 7.0 (API 24) 이상 · 처음 설치할 때만 "출처를 알 수 없는 앱 설치 허용" 필요
-- v1.9.0은 v1.8.1·v1.8·v1.7.3·v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.8.1이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
+- v2.0.0은 v1.9.0·v1.8.1·v1.8·v1.7.3·v1.7.2·v1.7.1·v1.7·v1.6.1과 **같은 고정 서명 키**(`keystore/saebit-viewer.jks`)로 빌드되어, v1.8.1 이상이 설치돼 있으면 지우지 않고 덮어쓰기 업데이트됩니다.
   (v1.4~v1.6은 빌드 환경이 바뀌며 서명 키가 달라져 설치가 거부되었습니다. 자세한 원인과 조치는 [docs/release-notes-v1.6.1.md](docs/release-notes-v1.6.1.md))
 - 서명 키는 `keystore/saebit-viewer.jks`에 고정 보관하며 **저장소에 커밋하지 않습니다.** 빌드는 항상 이 키를 씁니다.
 
@@ -40,6 +40,10 @@
 | 앱 안 사진 선택 (v1.8) | 첫 화면의 **사진 여러 장 → PDF 하나로**가 시스템 선택기 대신 앱 안 사진 선택 화면을 엽니다. 휴대폰 사진을 **최신순**으로 보여 주고, 사진마다 **왼쪽 위 체크박스 + 선택 번호(1, 2, …)**, **오른쪽 위 흰 원형 돋보기** 버튼이 있습니다. **체크하기 전에** 돋보기를 눌러 **전체 화면**(두 손가락으로 최대 6배 확대)으로 서류 글씨를 먼저 확인할 수 있습니다. 아래에는 **고른 사진 미리보기 띠**(번호·✕로 빼기)와 큰 **`다음 (N장) · 순서/회전`** 버튼이 있고, 누르면 바로 순서·회전 화면으로 이어집니다. 처음에 사진 접근 권한(Android 13+ `READ_MEDIA_IMAGES` / Android 7~12 `READ_EXTERNAL_STORAGE`)을 요청하고, 허용하지 않으면 **`기본 사진 선택기로 열기`** 버튼으로 휴대폰 기본 선택기를 이용할 수 있습니다 |
 | 앱 글꼴 Pretendard (v1.8) | 앱 전체 기본 글꼴을 무료 상용 안전 한글 글꼴 **Pretendard**(Regular·Medium·Bold, SIL Open Font License 1.1)로 바꿔 글씨가 더 또렷하고 현대적으로 보입니다. 첫 화면·문서 화면·사진 선택·순서 화면·대화상자의 제목·본문·버튼(프로그램으로 만든 글자 포함)에 적용됩니다 |
 | 도장·서명 (v1.7.2) | **도장/서명** 버튼 → 갤러리 사진(흰 배경 자동 투명) 또는 **손가락으로 서명 그리기**로 도장·서명을 등록 → PDF 위 원하는 곳을 눌러 붙이고, 끌어서 옮기기·모서리 끌어 크기 조절·크게/작게·선택 지우기·되돌리기. 문서별로 저장되고 **PDF로·공유·인쇄에 그대로 구워짐** |
+| PDF 합치기 · 페이지 골라 빼기 (v2.0.0) | 첫 화면 **`📑 PDF 합치기 · 페이지 골라 빼기`** → ① **PDF 여러 개를 하나로 합치기**(2개 이상 고르고 ▲▼ 순서 바꾸기·✕ 빼기·더 고르기 → `하나로 합치기`) 또는 ② **PDF에서 원하는 페이지만 빼기**(PDF 하나를 고르면 **쪽별 썸네일 3열 격자**와 체크박스, 전체 선택/해제 → `선택한 N쪽으로 새 PDF 만들기`). PDFBox로 실제 페이지를 복사해 글자·벡터·링크가 그대로 남고, 결과는 **공유(카톡·문자) / 폰에 저장**. 비밀번호 걸린 PDF는 안내 후 막힘 |
+| 도장·서명 보관함 · 카메라 · 대비 보정 (v2.0.0) | **`도장/서명`** → **썸네일이 있는 ‘도장·서명 보관함’**. 갤러리 사진 · **카메라로 찍기** · 손가락 서명으로 만들고, 사진은 **미리보기 확인창**에서 **흰 배경 지우기 / 흰 배경 지우기 + 진하게(대비 보정) / 원본 그대로** 선택. 보관함에서 **이름 바꾸기·지우기** 가능. PDF 위 붙이기·이동·크기 조절과 PDF로·공유·인쇄 반영은 그대로 |
+| 공사업 면허 체크리스트 기본 문서 · 새빛노트 (v2.0.0) | 앱에 **`새빛컨설팅_공사업면허_체크리스트.pdf`**(A4 3쪽) 기본 내장 — 전기·정보통신·소방시설·전문건설업의 신규등록·양도양수·분할합병·법인전환·기업진단 핵심 서류·기준·기한, 설계·감리업 제외, 대표전화 02-858-0775·카카오톡 상담·새빛노트 안내. 첫 화면 **`📋 공사업 면허 체크리스트 보기`** 버튼과 업무 안내 시트에서 열기, 시트에 **`📖 새빛노트 블로그 보기`**(`https://saebitgrow.com`) 추가 |
+| 최신 한글(.hwpx) 표 보기 강화 (v2.0.0) | 문단 `pageBreak="1"` 마다 A4 카드 분리, 표 **colspan/rowspan**·열 너비·머리글 배경·테두리·안쪽 여백·쪽 여백·줄바꿈·특수문자 이스케이프를 실제 HWPX(10쪽·표 8개·셀 262개)로 검증. `.hwpx`/`.HWPX` 경로와 HWPX MIME(`application/haansofthwpx` 포함) 필터·선택기 보강 |
 | 지문 잠금 (v1.7.2) | 설치·업데이트 후 **첫 실행에 한 번만** "지문 잠금을 켜시겠어요?" 질문(사용 안 함 / 지문 잠금 켜기). 사용 안 함이면 잠금 화면 없이 바로 열리고, 켜면 앱을 열 때와 백그라운드에서 돌아올 때 지문/화면 잠금으로 확인. 첫 화면의 **지문 잠금: 켜짐/꺼짐** 버튼으로 언제든 바꾸기 |
 | 사진 속 링크 보기 (v1.7.3) | PDF(사진으로 만든 문서 포함) 한 쪽에 링크가 있으면 그 아래에 **작은 `사진 속 링크 보기` 버튼** 하나가 생깁니다. 누르면 그 쪽에서 찾은 링크가 **목록**으로 뜨고(1개면 1개, 여러 개면 전부), 목록의 링크를 누르면 브라우저에서 열립니다. 예전의 큰 "이 쪽의 링크를 누르면 열려요" 제목 + 링크마다 큰 버튼은 없앴습니다 |
 | 새빛컨설팅 업무 안내 · 카톡 상담 (v1.9.0) | 첫 화면 헤더 아래에 **한 줄 브랜드 바**(`전기·소방·통신·전문건설 면허 컨설팅`)와 노란 **`💬 카톡 상담`** 버튼이 있습니다. 바를 누르면 **새빛컨설팅 업무 안내** 바텀시트가 열려 상호(새빛컨설팅 · 파트너 태양M&A) · 업무 안내(전기공사업·정보통신공사업·소방시설공사업·전문건설업 면허 컨설팅) · 주요 업무(신규등록·양도양수·분할합병·개인면허 법인전환·기업진단 서류 컨설팅, 설계·감리업 제외) · 대표전화 **02-858-0775**(눌러서 다이얼 화면) · **`💬 카카오톡 상담 요청`** 버튼(`https://pf.kakao.com/_xgsHlX/chat`)을 보여 줍니다. 카톡 버튼은 첫 화면에서 한 번에 연결됩니다 |
@@ -78,13 +82,16 @@ MomDocViewer/
       │  │  ├─ PhotoCache.kt          # (v1.8.1) 고른 사진을 앱 개인 폴더로 먼저 복사(권한 끊김 대비) · 파일 이름/정리 규칙(단위 테스트)
       │  │  ├─ PhotoShare.kt          # (v1.8.1) 사진 URI를 넘길 때 ClipData + 읽기 권한 함께 전달(단위 테스트)
       │  │  ├─ ConsultingInfo.kt      # (v1.9.0) 새빛컨설팅 대표전화 다이얼 주소·카카오톡 채널 주소(단위 테스트)
+      │  │  ├─ ChecklistDoc.kt       # (v2.0.0) 기본 내장 면허 체크리스트 PDF 꺼내기·뷰어 열기(단위 테스트)
+      │  │  ├─ PdfToolkit.kt         # (v2.0.0) PDF 합치기·페이지 골라 빼기 (PDFBox, 단위 테스트)
+      │  │  ├─ PdfToolsActivity.kt   # (v2.0.0) PDF 합치기·쪽별 썸네일 선택 화면
       │  │  ├─ AppFonts.kt            # (v1.8) Pretendard Regular/Medium/Bold 글꼴 도우미
       │  │  ├─ DocumentActivity.kt    # 보기·검색(정확 강조)·글자 선택 복사·펜·제목 편집·공유·인쇄·PDF 변환·ZIP 목록
       │  │  ├─ FileTypeDetector.kt    # PDF/HWP/HWPX/XLSX/XLS/CSV/DOCX/TXT/ZIP 판별
       │  │  ├─ DocHtml.kt             # 공용 A4 HTML/CSS(서식·표·이미지·테마·형광펜)
       │  │  ├─ DocTheme.kt            # 기본/세피아/다크 읽기 모드 CSS
       │  │  ├─ HwpParser.kt           # HWP 5.0(.hwp) → HTML (hwplib)
-      │  │  ├─ HwpxParser.kt          # HWPX → HTML
+      │  │  ├─ HwpxParser.kt          # HWPX → HTML (v2.0.0: pageBreak 쪽 나눔·표 병합 강화)
       │  │  ├─ DocxParser.kt          # DOCX(OOXML) → HTML (제목·서식·목록·표·이미지·링크)
       │  │  ├─ XlsxParser.kt          # XLSX(zip+XML, SAX) → 시트 HTML
       │  │  ├─ XlsParser.kt           # XLS(BIFF8) → 시트 HTML
@@ -113,10 +120,11 @@ MomDocViewer/
       │  │  └─ LocalFileCache.kt      # content:// → 임시 파일(ZIP·PDFBox용)
       │  ├─ java/javax/xml/bind/DatatypeConverter.java  # Android에 없는 javax.xml.bind 최소 스텁
       │  └─ res/
-      │     ├─ layout/ activity_main.xml, activity_document.xml, item_recent.xml, activity_photo_order.xml, activity_photo_picker.xml (v1.8), item_picker_selected.xml (v1.8), view_consulting_sheet.xml (v1.9.0)
+      │     ├─ layout/ activity_main.xml, activity_document.xml, item_recent.xml, activity_photo_order.xml, activity_photo_picker.xml (v1.8), item_picker_selected.xml (v1.8), view_consulting_sheet.xml (v1.9.0), activity_pdf_tools.xml (v2.0.0)
       │     ├─ font/ pretendard_regular.ttf, pretendard_medium.ttf, pretendard_bold.ttf, pretendard.xml  # (v1.8) Pretendard OFL-1.1
       │     ├─ assets/fonts/Pretendard-OFL.txt  # (v1.8) 글꼴 라이선스 사본(APK에 포함)
-      │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7)
+      │     ├─ assets/ 새빛컨설팅_공사업면허_체크리스트.pdf (+ ASCII 사본 saebit_license_checklist.pdf)  # (v2.0.0) 기본 내장 체크리스트
+      │     ├─ xml/file_paths.xml     # FileProvider: share_out / exports / inbox / annotated(v1.7) / stamp_camera(v2.0.0)
       │     └─ drawable/… values/…    # 배경·뱃지 드로어블, 색/문자열/테마
       └─ test/
          ├─ java/com/salimgear/momdocviewer/
@@ -135,6 +143,7 @@ MomDocViewer/
          │  ├─ PhotoSelectionStateTest.kt / PhotoPickerModelsTest.kt / PretendardFontTest.kt  # (v1.8) 선택 번호·정렬·권한·글꼴 파일 검증
          │  ├─ PhotoShareTest.kt / PhotoCacheTest.kt  # (v1.8.1) URI 권한 전달·복사본 이름/정리 규칙 검증
          │  ├─ ConsultingInfoTest.kt  # (v1.9.0) 업무 안내 문구·전화/카톡 주소·브랜드 바·시트 연결 검증
+         │  ├─ PdfToolkitTest.kt / HwpxRealChecklistTest.kt / StampImageV2Test.kt / V2FeaturesTest.kt  # (v2.0.0) PDF 합치기·추출, 실제 HWPX 표, 도장 옵션, 4대 기능 연결 검증
          └─ resources/  # generate.py로 만든 테스트 문서들 (sample-korean.pdf, sample-scaled-hwp.pdf 포함)
 ```
 
@@ -172,7 +181,7 @@ python3 tools/test-fixtures/generate.py
 
 ## 어머님께 설치·사용 안내
 
-1. 받은 `SaebitViewer-v1.9.0.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
+1. 받은 `SaebitViewer-v2.0.0.apk` 파일을 폰으로 보냅니다(카카오톡 ‘나에게 보내기’ 등).
 2. 휴대폰에서 파일을 눌러 설치합니다. **“출처를 알 수 없는 앱 설치 허용”**을 한 번 켜야 할 수 있습니다.
    - 예전 버전이 이미 설치돼 있으면 그대로 덮어쓰면 됩니다.
    - v1.4·v1.5·v1.6이 깔려 있어 “앱이 설치되지 않음”이 뜨면, **새빛 뷰어를 한 번 삭제한 뒤** 이 파일을 설치하세요. 그 다음부터는 삭제 없이 업데이트됩니다.
@@ -182,6 +191,8 @@ python3 tools/test-fixtures/generate.py
    - 📝 **한글(HWP·HWPX) 파일 열기**
    - 📂 **모든 파일 열기** (엑셀·워드·텍스트·ZIP도 여기서)
    - 🖼️ **사진 여러 장 → PDF 하나로**
+   - 📑 **PDF 합치기 · 페이지 골라 빼기** — PDF 여러 개를 순서대로 하나로 합치거나, PDF 하나에서 남길 페이지만 골라 새 PDF로 뺍니다
+   - 📋 **공사업 면허 체크리스트 보기** — 앱에 들어 있는 3쪽 체크리스트를 바로 엽니다
 4. 버튼 아래 **🕘 최근에 본 문서**가 보입니다.
    - 위의 **🔎 파일 이름으로 찾기**에 글자를 넣으면 원하는 문서만 남습니다.
    - 누르면 바로 열립니다. **☆는 ⭐(맨 위 고정)**, **✕는 목록에서 지우기**(원본은 지워지지 않음).

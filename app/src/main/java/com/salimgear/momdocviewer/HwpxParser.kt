@@ -387,9 +387,15 @@ object HwpxParser {
         fun renderSection(root: Element?, out: StringBuilder) {
             if (root == null) return
             readPageMargins(root)
+            var emitted = false
             for (p in childElements(root)) {
                 if (localName(p) == "p") {
-                    out.append(renderParagraph(p, inCell = false))
+                    // v2.0.0: 문단의 pageBreak="1" 을 A4 카드 구분선으로 옮겨 실제 쪽 나눔을 살린다.
+                    val pageBreak = attr(p, "pageBreak") == "1"
+                    val html = renderParagraph(p, inCell = false)
+                    if (emitted && pageBreak) out.append("<hr class=\"pagebreak\">\n")
+                    out.append(html)
+                    if (html.isNotBlank()) emitted = true
                 }
             }
         }
