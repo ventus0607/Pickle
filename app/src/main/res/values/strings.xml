@@ -4,7 +4,7 @@
     <string name="home_title">새빛 문서 뷰어</string>
     <string name="logo_desc">새빛컨설팅 로고</string>
     <string name="open_pdf">📄 PDF 파일 열기</string>
-    <string name="open_hwpx">📝 한글(HWP·HWPX) 파일 열기</string>
+    <string name="open_hwpx">📝 한글(HWP·HWPX)\n파일 열기</string>
     <string name="open_any">📂 모든 파일 열기</string>
     <string name="photos_to_pdf">🖼️ 사진 여러 장 → PDF 하나로</string>
 

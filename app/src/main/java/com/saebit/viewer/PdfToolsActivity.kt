@@ -106,6 +106,8 @@ class PdfToolsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pdf_tools)
+        // v2.2.1: 상태바·컷아웃·내비게이션 바·키보드 영역에 화면이 겹치지 않게 안전 여백
+        AppInsets.apply(this)
 
         if (savedInstanceState != null) {
             // 화면 회전 등으로 다시 만들어지면 고른 목록이 사라지므로 처음부터 다시 고르게 한다.

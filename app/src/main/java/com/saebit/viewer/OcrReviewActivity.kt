@@ -90,6 +90,8 @@ class OcrReviewActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ocr_review)
+        // v2.2.1: 상태바·컷아웃·내비게이션 바·키보드 영역에 화면이 겹치지 않게 안전 여백
+        AppInsets.apply(this)
 
         if (savedInstanceState != null) {
             // 회전 등으로 다시 만들어지면 인식 결과를 다시 읽어야 하므로 처음부터 연다.

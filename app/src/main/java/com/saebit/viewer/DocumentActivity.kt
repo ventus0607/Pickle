@@ -197,6 +197,8 @@ class DocumentActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_document)
+        // v2.2.1: 상태바·컷아웃·내비게이션 바·키보드 영역에 화면이 겹치지 않게 안전 여백
+        AppInsets.apply(this)
 
         tvTitle = findViewById(R.id.tvTitle)
         pdfZoom = findViewById(R.id.pdfZoom)
