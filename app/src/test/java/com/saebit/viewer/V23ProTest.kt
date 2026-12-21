@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * v2.3.0 — 새빛 뷰어 Pro(Play Billing v7 · 평생 이용권/월간 구독) · R8 난독화/리소스 축소 ·
+ * v2.3.0 — 새빛 뷰어 Pro(Play Billing v8 · 평생 이용권/월간 구독) · R8 난독화/리소스 축소 ·
  * 고급 도구 잠금 배선을 소스·리소스·순수 로직 단위로 확인한다.
  */
 class V23ProTest {
@@ -182,8 +182,9 @@ class V23ProTest {
         val gradle = moduleFile("build.gradle.kts").readText(Charsets.UTF_8)
         assertTrue(gradle.contains("versionCode = 20"))
         assertTrue(gradle.contains("versionName = \"2.3.0\""))
-        assertTrue(gradle.contains("com.android.billingclient:billing-ktx"))
-        assertTrue(gradle.contains("7.1.1"))
+        assertTrue(gradle.contains("com.android.billingclient:billing:8.0.0"))
+        assertFalse(gradle.contains("billing:7."))
+        assertFalse(gradle.contains("billing-ktx:7."))
 
         val manifest = read("AndroidManifest.xml")
         assertTrue(manifest.contains("com.android.vending.BILLING"))
@@ -208,7 +209,8 @@ class V23ProTest {
             "-keep class com.google.mlkit.** { *; }",
             "native <methods>;",
             "com.google.android.gms.internal.mlkit_vision_text_bundled_common.zbuf",
-            // Google Play Billing v7
+            "com.google.android.gms.internal.play_billing.zzfg",
+            // Google Play Billing v8
             "-keep class com.android.vending.billing.** { *; }",
             "-keep class com.android.billingclient.** { *; }",
             "-keep class com.google.android.gms.internal.play_billing.** { *; }",

@@ -15,7 +15,7 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 
 /**
- * v2.3.0: Google Play Billing v7 (com.android.billingclient:billing-ktx) 래퍼.
+ * v2.3.0: Google Play Billing v8 (com.android.billingclient:billing-ktx 8.0.0) 래퍼.
  *
  * - 상품: saebit_pro_lifetime (INAPP, ₩19,000) · saebit_pro_monthly (SUBS, ₩3,900/월)
  * - 구매/복원 결과가 PURCHASED 이면 ProEntitlement.grant() 로 권한을 열고,
@@ -128,10 +128,11 @@ class ProBilling(
             )
             client.queryProductDetailsAsync(
                 QueryProductDetailsParams.newBuilder().setProductList(productList).build()
-            ) { billingResult, productDetailsList ->
+            ) { billingResult, queryResult ->
                 if (destroyed) return@queryProductDetailsAsync
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    for (detail in productDetailsList) {
+                    // Play Billing v8: 두 번째 인자가 QueryProductDetailsResult (getProductDetailsList())
+                    for (detail in queryResult.productDetailsList) {
                         details[detail.productId] = detail
                     }
                 }

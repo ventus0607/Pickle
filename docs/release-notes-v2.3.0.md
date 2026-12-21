@@ -2,8 +2,8 @@
 
 ## 무엇이 바뀌었나
 
-### 1) 새빛 뷰어 Pro — Google Play Billing v7
-- `com.android.billingclient:billing-ktx:7.1.1` 의존성과 `com.android.vending.BILLING` 권한을 추가했습니다.
+### 1) 새빛 뷰어 Pro — Google Play Billing v8
+- `com.android.billingclient:billing:8.0.0` 의존성과 (Play Console이 7.1.1 번들을 오류로 막고 8.0.0 이상을 요구 — `billing-ktx:8.0.0` AAR은 Kotlin 2.1 메타데이터라 Kotlin 1.9.24 툴체인에서 읽지 못해, Kotlin 확장이 필요 없는 이 앱은 같은 Play Billing v8의 Java 아티팩트 `billing:8.0.0`을 직접 쓴다) `com.android.vending.BILLING` 권한을 추가했습니다.
 - **무료로 그대로 남는 기능**: PDF·한글(HWP·HWPX)·엑셀·워드·TXT·ZIP 열기/보기, 검색·형광펜·메모·펜, 글자 선택 복사, 공유·인쇄, 최근 문서·즐겨찾기, 지문 잠금, 공사업 면허 체크리스트, 새빛컨설팅 업무 안내·카톡 상담.
 - **Pro 혜택으로 묶은 고급 도구** (첫 화면 ‘문서 만들기 · 변환’ 타일 4종 + 문서 화면 도장/서명):
   1. 📷 카메라 스캔 → PDF (기울기 자동 보정 · 문서 선명 · 흑백 스캔 필터)
@@ -19,7 +19,7 @@
   - 미결제 상태에서 Pro 전용 도구를 누르면 **Pro 바텀시트**가 뜨고, 혜택 안내 · 실결제 가격 표시(Play에서 `formattedPrice` 조회, 실패 시 기본가 ₩19,000 / ₩3,900/월) · **평생 이용권** · **월간 구독** · **구매 복원** · **이 기능 이번만 체험해 보기**(기능마다 1회, 설치에 저장)를 제공합니다.
   - 결제 완료(`PURCHASED`)를 확인하면 즉시 `ProEntitlement.grant(plan)`로 권한을 열고, 아직 `acknowledge`되지 않은 구매는 `acknowledgePurchase()`로 확인해 3일 뒤 자동 환불을 막습니다. 승인 대기(`PENDING`)는 안내만 하고, 사용자 취소는 조용히 돌아옵니다.
   - 구매 복원은 INAPP·SUBS를 모두 조회해 살아 있는 구매가 있으면 Pro를 다시 열고, 없으면 “복원할 Pro 구매를 찾지 못했어요”를 안내합니다.
-- **새 파일**: `ProEntitlement.kt`(상품 카탈로그·기능 ID·권한/체험 상태·구매 판정 규칙) · `ProBilling.kt`(Billing v7 래퍼) · `ProSheet.kt`(ProGate·바텀시트) · `res/layout/view_pro_sheet.xml` · `res/drawable/bg_pro_badge.xml`.
+- **새 파일**: `ProEntitlement.kt`(상품 카탈로그·기능 ID·권한/체험 상태·구매 판정 규칙) · `ProBilling.kt`(Billing v8 래퍼) · `ProSheet.kt`(ProGate·바텀시트) · `res/layout/view_pro_sheet.xml` · `res/drawable/bg_pro_badge.xml`.
 
 ### 2) R8 난독화 · 리소스 축소 (릴리스)
 - `app/build.gradle.kts` release 블록: `isMinifyEnabled = true`, `isShrinkResources = true`.
@@ -28,7 +28,7 @@
   - PDFBox-Android(`com.tom_roush.pdfbox.**`, SecurityHandler 리플렉션)
   - hwplib(`kr.dogfoot.hwplib.**` — 내부 재패키징 Apache POI 포함)
   - ML Kit 한국어 OCR(`com.google.mlkit.**`, `mlkit_vision_text_common`, `mlkit_vision_text_bundled_common`, `native <methods>`, proto 필드)
-  - Google Play Billing v7(`com.android.vending.billing.**`, `com.android.billingclient.**`, `com.google.android.gms.internal.play_billing.**`)
+  - Google Play Billing v8(`com.android.vending.billing.**`, `com.android.billingclient.**`, `com.google.android.gms.internal.play_billing.**`)
   - Gson · kotlinx.serialization 리플렉션 대비 규칙, AndroidX/Material
   - 어노테이션·시그니처·InnerClasses 등 메타데이터 속성 유지, `SourceFile` 이름만 유지
 - 결과: mapping.txt 369,364줄 · `com.saebit.viewer.ProBilling → g3`, `HwpxParser → e1` 등 앱 코드는 난독화되고, `HWPReader`·`PDDocument`·`TextRecognizer`·`BillingClient` 등 keep 클래스는 DEX에 원래 이름으로 남았습니다. Release APK **30.4MB**(v2.2.1 34.5MB 대비 약 4MB 감소).
@@ -47,8 +47,8 @@
   - APK: `aapt2 dump badging` → `com.saebit.viewer` **versionCode 20 / versionName 2.3.0**, targetSdk 36, `com.android.vending.BILLING` 권한 표시. `apksigner verify --print-certs` SHA-256 **`1da04dc39423c4bfca62dc2e9690cbd4a6a8206725a99267e27a00b876ccce2b`** (고정 키 그대로 → 덮어쓰기 설치 가능)
   - AAB: `jarsigner -verify` → `jar verified`, 인증서 `CN=Saebit Consulting, OU=Saebit Viewer, O=Saebit Consulting, L=Seoul, ST=Seoul, C=KR`
 - 산출물
-  - `work/SaebitViewer-v2.3.0.apk` · 30,391,591 bytes · SHA-256 `11d2abee20738cd40f85673f9b67589c7bb37c1c97c8cffbe5fe906aef4944fa`
-  - `work/play-store-assets/SaebitViewer-v2.3.0-vc20-com.saebit.viewer-play-signed.aab` · 22,746,442 bytes · SHA-256 `2aa3a32671c2bc9b2b71d5ee75c21d3cbc4375067976cf132b9283f66dd9853e`
+  - `work/SaebitViewer-v2.3.0.apk` · 30,374,699 bytes · SHA-256 `6394ec9732a672a174bba7566ff20327516a3fb9719b119a41dc94f806efb0a3`
+  - `work/play-store-assets/SaebitViewer-v2.3.0-vc20-com.saebit.viewer-play-signed.aab` · 22,708,896 bytes · SHA-256 `ed788d9691aebb3dbfe907a7e984bc57c9aa37b6883d30651d7c2cb2930ad493`
 
 ## 참고
 - 이 환경에는 폰·에뮬레이터가 없어 **실기기 결제 시트·화면 렌더링은 확인하지 못했습니다.** 코드·단위 테스트·R8 빌드·서명으로만 검증했습니다. 실기기에서 결제/복원/화면 이상이 있으면 화면 캡처를 주시면 바로 맞추겠습니다.

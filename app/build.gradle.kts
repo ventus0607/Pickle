@@ -135,8 +135,11 @@ dependencies {
     // v2.1.0: 사진·스캔 글자 추출(OCR) — 한국어 모델이 앱에 포함된(bundled) ML Kit Text Recognition
     // (오프라인에서도 동작, 모델을 따로 내려받지 않음. ML Kit Terms of Service)
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
-    // v2.3.0: 새빛 뷰어 Pro — Google Play Billing Library v7 (일회성 평생 이용권 · 월간 구독)
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    // v2.3.0: 새빛 뷰어 Pro — Google Play Billing Library v8 (일회성 평생 이용권 · 월간 구독)
+    // Play Console이 7.x 번들을 오류로 막고 8.0.0 이상을 요구한다(2026-12 검증: "최신 수익 창출 기능을 사용하려면 8.0.0 버전 이상").
+    // billing-ktx 8.0.0 AAR은 Kotlin 2.1 메타데이터로 컴파일돼 Kotlin 1.9.24 툴체인에서 읽지 못하므로,
+    // Kotlin 확장이 필요 없는 이 앱은 같은 Play Billing v8의 Java 아티팩트(billing:8.0.0)를 직접 쓴다.
+    implementation("com.android.billingclient:billing:8.0.0")
 
     testImplementation("junit:junit:4.13.2")
 }

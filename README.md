@@ -5,7 +5,7 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 16 (API 36)
 - 패키지: `com.saebit.viewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v2.3.0** (versionCode 20) — 무료 문서 뷰어 + **새빛 뷰어 Pro**(Google Play Billing v7, `saebit_pro_lifetime` ₩19,000 · `saebit_pro_monthly` ₩3,900/월)
+- 현재 버전: **v2.3.0** (versionCode 20) — 무료 문서 뷰어 + **새빛 뷰어 Pro**(Google Play Billing v8 (`billing:8.0.0`), `saebit_pro_lifetime` ₩19,000 · `saebit_pro_monthly` ₩3,900/월)
 
 ## 내려받기 (폰에 설치)
 
@@ -25,8 +25,8 @@
 | 파일 열기 | `ACTION_OPEN_DOCUMENT`로 `.pdf`, `.hwp`, `.hwpx`, `.xlsx`, `.xls`, `.csv`, `.docx`, `.txt`, `.zip` 선택. 다른 앱에서 공유(`ACTION_SEND`)·열기(`ACTION_VIEW`)도 지원 |
 | 📷 카메라 연속 스캔 → PDF (v2.1.0) | 첫 화면 **`카메라 스캔`** 타일 → 시스템 카메라로 서류를 **1장~여러 장 연속 촬영**(`다음 장 찍기`, 띠에 번호순으로 쌓임, ✕로 빼기, `갤러리에서 추가`) → `완료` → **보정 · 순서** 화면에서 **`원본` / `문서 선명` / `흑백 스캔`** 필터 선택(기울기 자동 보정 ±8° · 대비/레벨 · 샤프닝 · Otsu 흑백 이진화 — 썸네일이 바로 바뀌어 확인 가능) → 순서·90° 회전 정리 → **`PDF 만들기`** → A4 한 쪽씩 담긴 PDF 생성·뷰어 열기(공유·인쇄·저장). 갤러리 사진 선택도 같은 보정·순서 파이프라인을 거침 |
 | 🔤 글자 추출(OCR) → 한글 `.hwpx` (v2.1.0) | 첫 화면 **`글자 추출 → 한글`** 타일 → `카메라로 찍어 글자 추출` 또는 `갤러리 사진에서 글자 추출` → **Google ML Kit Text Recognition Korean(bundled, 오프라인)** 으로 한글·영문·숫자 인식 → 쪽마다 사진 미리보기 + **고칠 수 있는 글자 상자** → **`한글(.hwpx)로 만들기`**. 간격이 넓은 줄은 **표**로 묶고 단어 위치로 열을 채우며, 줄·문단·쪽 나눔·소제목을 살려 표준 HWPX(`mimetype` 저장 + `Contents/header.xml`·`section0.xml`·`content.hpf` 등) 생성 → **열어보기 / 공유 / 폰에 저장**. 만든 파일은 앱 뷰어로 표·글자가 그대로 보이고 `HwpxParser` 왕복 테스트로 검증 |
-| ✨ 새빛 뷰어 Pro · 인앱 결제 (v2.3.0) | **기본 문서 열기·보기·검색·공유·인쇄와 새빛컨설팅 업무 안내·면허 체크리스트는 무료**로 유지하고, 고급 도구(카메라 스캔→PDF, 사진→PDF, 사진→한글(HWPX) OCR 표·그래프 복원, PDF 합치기·페이지 추출, 전자서명·도장 보관함)를 **새빛 뷰어 Pro** 혜택으로 묶습니다. 첫 화면 Pro 배너·바텀시트에서 **평생 이용권(일회성, `saebit_pro_lifetime` ₩19,000)** 또는 **월간 구독(`saebit_pro_monthly` ₩3,900/월)** 을 Google Play Billing v7로 결제하고, **구매 복원**과 기능별 **1회 체험(미리보기)** 을 제공합니다. 미결제 상태에서 고급 도구를 누르면 Pro 안내 바텀시트가 뜹니다 |
-| 🛡️ R8 코드·리소스 축소 (v2.3.0) | 릴리스 빌드에 `isMinifyEnabled = true` · `isShrinkResources = true`를 켜 DEX 난독화 0% 경고(2027-02 기한)를 해소했습니다. `proguard-rules.pro`에 HWP/HWPX(hwplib)·PDFBox·ML Kit 한국어 OCR(JNI)·Play Billing v7·Gson/kotlinx.serialization·WebView 브리지·커스텀 뷰 keep 규칙을 넣었고, Release APK 30.4MB(이전 34.5MB)로 줄었습니다 |
+| ✨ 새빛 뷰어 Pro · 인앱 결제 (v2.3.0) | **기본 문서 열기·보기·검색·공유·인쇄와 새빛컨설팅 업무 안내·면허 체크리스트는 무료**로 유지하고, 고급 도구(카메라 스캔→PDF, 사진→PDF, 사진→한글(HWPX) OCR 표·그래프 복원, PDF 합치기·페이지 추출, 전자서명·도장 보관함)를 **새빛 뷰어 Pro** 혜택으로 묶습니다. 첫 화면 Pro 배너·바텀시트에서 **평생 이용권(일회성, `saebit_pro_lifetime` ₩19,000)** 또는 **월간 구독(`saebit_pro_monthly` ₩3,900/월)** 을 Google Play Billing v8 (`billing:8.0.0`)로 결제하고, **구매 복원**과 기능별 **1회 체험(미리보기)** 을 제공합니다. 미결제 상태에서 고급 도구를 누르면 Pro 안내 바텀시트가 뜹니다 |
+| 🛡️ R8 코드·리소스 축소 (v2.3.0) | 릴리스 빌드에 `isMinifyEnabled = true` · `isShrinkResources = true`를 켜 DEX 난독화 0% 경고(2027-02 기한)를 해소했습니다. `proguard-rules.pro`에 HWP/HWPX(hwplib)·PDFBox·ML Kit 한국어 OCR(JNI)·Play Billing v8·Gson/kotlinx.serialization·WebView 브리지·커스텀 뷰 keep 규칙을 넣었고, Release APK 30.4MB(이전 34.5MB)로 줄었습니다 |
 | 📱 상하단 시스템 바 여백 · 버튼 글자 (v2.2.1) | Android 15+(targetSdk 36) Edge-to-Edge로 상단 상태바(시간·배터리)와 하단 내비게이션 바에 화면이 겹치던 문제를 고쳤습니다. 모든 화면(첫 화면·문서 뷰어·사진 선택·사진 보정/순서·카메라 스캔·OCR 결과·PDF 도구)의 루트 뷰에 상단(상태바+컷아웃)·하단(내비게이션 바+키보드 IME) 안전 여백을 주고, 상태바·내비게이션 바를 투명 + **어두운 아이콘**으로 맞췄습니다. 첫 화면 **`📝 한글(HWP·HWPX)` 버튼**은 두 줄(`한글(HWP·HWPX)` / `파일 열기`)·14sp로 다듬어 말줄임표 없이 온전히 보입니다 |
 | 🖼️ OCR 표·그래프 복원 (v2.2.0) | 사진 속 **표를 편집 가능한 한글 표(`hp:tbl`)로**, **그래프·도표·그림·도장은 원래 Y위치에 크롭한 그림(`hp:pic`, `BinData/`)으로** 넣습니다. ML Kit OCR 좌표의 Y가 겹치는 줄을 행으로 묶고 X열 정렬이 반복되는 영역을 표로 검출(열 너비는 실제 좌표 간격 비례), 글자 상자·표 밖의 비백색 시각 영역을 연결 조각으로 찾아 PNG로 크롭·삽입. 결과 화면에 쪽별·전체 **문단·표·그림 개수 요약**과 **`새빛 뷰어로 열기`** 버튼. 오프라인 전용(서버비 0원) |
 | 풀 로고 · 아이콘 통일 (v2.1.0) | `SAEBIT CONSULTING` 글자까지 들어간 **풀 로고**를 런처 아이콘(레거시·원형·적응형 전경 전 해상도), Play 스토어 512 아이콘, 첫 화면 왼쪽 맨 위 헤더 로고에 통일 적용 |
@@ -85,7 +85,7 @@ MomDocViewer/
       │  │  ├─ App.kt                 # PDFBox 리소스 초기화
       │  │  ├─ AppInsets.kt          # (v2.2.1) 상태바·컷아웃·내비게이션 바·IME 인셋 → 루트 padding · 밝은 바 아이콘(단위 테스트)
       │  │  ├─ ProEntitlement.kt     # (v2.3.0) 새빛 뷰어 Pro 상품 ID·기능 구분·권한/체험 상태·구매 판정 규칙(단위 테스트)
-      │  │  ├─ ProBilling.kt         # (v2.3.0) Google Play Billing v7 래퍼(상품 조회·결제·복원·acknowledge)
+      │  │  ├─ ProBilling.kt         # (v2.3.0) Google Play Billing v8 (`billing:8.0.0`) 래퍼(상품 조회·결제·복원·acknowledge)
       │  │  ├─ ProSheet.kt           # (v2.3.0) Pro 안내/구매 바텀시트 · ProGate(잠금 관문) · 1회 체험
       │  │  ├─ MainActivity.kt        # 홈 화면(열기 버튼·사진→PDF·최근 목록·검색·⭐)
       │  │  ├─ PhotoPickerActivity.kt # (v1.8) 앱 안 사진 선택(MediaStore 최신순 격자·체크박스·번호·돋보기·아래 미리보기)

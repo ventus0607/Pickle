@@ -105,14 +105,14 @@
 -dontwarn com.google.firebase.**
 
 # ---------------------------------------------------------------------------
-# 6. Google Play Billing Library v7 (billing-ktx 7.1.1)
+# 6. Google Play Billing Library v8 (billing-ktx 8.0.0)
 #    AIDL 인터페이스·ProxyBillingActivity·protobuf 필드는 AAR consumer 규칙에서도
 #    보존되지만, 난독화로 이름이 바뀌지 않도록 명시적으로 한 번 더 고정한다.
 # ---------------------------------------------------------------------------
 -keep class com.android.vending.billing.** { *; }
 -keep class com.android.billingclient.** { *; }
 -keep class com.google.android.gms.internal.play_billing.** { *; }
--keepclassmembers class * extends com.google.android.gms.internal.play_billing.zzhk {
+-keepclassmembers class * extends com.google.android.gms.internal.play_billing.zzfg {
     <fields>;
 }
 -dontwarn com.android.billingclient.**
