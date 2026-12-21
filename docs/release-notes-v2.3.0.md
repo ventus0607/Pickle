@@ -34,7 +34,7 @@
 - 결과: mapping.txt 369,364줄 · `com.saebit.viewer.ProBilling → g3`, `HwpxParser → e1` 등 앱 코드는 난독화되고, `HWPReader`·`PDDocument`·`TextRecognizer`·`BillingClient` 등 keep 클래스는 DEX에 원래 이름으로 남았습니다. Release APK **30.4MB**(v2.2.1 34.5MB 대비 약 4MB 감소).
 
 ### 3) 버전
-- `versionCode 20`, `versionName "2.3.0"`.
+- `versionCode 21`, `versionName "2.3.0"` (Play Console이 삭제된 번들의 버전 코드 20을 재사용하지 못하게 해 21로 올림).
 
 ## 확인한 것
 - 단위 테스트 **245개 전부 통과** (`./gradlew testDebugUnitTest`) — 기존 233개 + 신규 `V23ProTest` 12개
@@ -44,11 +44,11 @@
   - `assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (고정 키 `fixed`, R8 minify·shrinkResources 적용)
   - `bundleRelease -PplayUpload` → Play 업로드용 AAB (키 `CN=Saebit Consulting`, 볼트 named secret `SAEBIT_PLAY_UPLOAD_KEYSTORE`)
 - 서명·버전
-  - APK: `aapt2 dump badging` → `com.saebit.viewer` **versionCode 20 / versionName 2.3.0**, targetSdk 36, `com.android.vending.BILLING` 권한 표시. `apksigner verify --print-certs` SHA-256 **`1da04dc39423c4bfca62dc2e9690cbd4a6a8206725a99267e27a00b876ccce2b`** (고정 키 그대로 → 덮어쓰기 설치 가능)
+  - APK: `aapt2 dump badging` → `com.saebit.viewer` **versionCode 21 / versionName 2.3.0**, targetSdk 36, `com.android.vending.BILLING` 권한 표시. `apksigner verify --print-certs` SHA-256 **`1da04dc39423c4bfca62dc2e9690cbd4a6a8206725a99267e27a00b876ccce2b`** (고정 키 그대로 → 덮어쓰기 설치 가능)
   - AAB: `jarsigner -verify` → `jar verified`, 인증서 `CN=Saebit Consulting, OU=Saebit Viewer, O=Saebit Consulting, L=Seoul, ST=Seoul, C=KR`
 - 산출물
-  - `work/SaebitViewer-v2.3.0.apk` · 30,374,699 bytes · SHA-256 `6394ec9732a672a174bba7566ff20327516a3fb9719b119a41dc94f806efb0a3`
-  - `work/play-store-assets/SaebitViewer-v2.3.0-vc20-com.saebit.viewer-play-signed.aab` · 22,708,896 bytes · SHA-256 `ed788d9691aebb3dbfe907a7e984bc57c9aa37b6883d30651d7c2cb2930ad493`
+  - `work/SaebitViewer-v2.3.0.apk` · 30,374,699 bytes · SHA-256 `a60ce3f03ba324badf6b18cae83a3e312341419f8189807c545ea854a13a51b8`
+  - `work/play-store-assets/SaebitViewer-v2.3.0-vc20-com.saebit.viewer-play-signed.aab` · 22,708,890 bytes · SHA-256 `5d89664120d7a8edd672afc1a5418e99f7d551d7796d2ad967fbdc442d68132f`
 
 ## 참고
 - 이 환경에는 폰·에뮬레이터가 없어 **실기기 결제 시트·화면 렌더링은 확인하지 못했습니다.** 코드·단위 테스트·R8 빌드·서명으로만 검증했습니다. 실기기에서 결제/복원/화면 이상이 있으면 화면 캡처를 주시면 바로 맞추겠습니다.

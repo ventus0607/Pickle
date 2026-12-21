@@ -180,7 +180,7 @@ class V23ProTest {
     @Test
     fun versionBillingDependencyAndManifestPermissionAreInPlace() {
         val gradle = moduleFile("build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20"))
+        assertTrue(gradle.contains("versionCode = 21"))
         assertTrue(gradle.contains("versionName = \"2.3.0\""))
         assertTrue(gradle.contains("com.android.billingclient:billing:8.0.0"))
         assertFalse(gradle.contains("billing:7."))

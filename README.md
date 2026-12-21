@@ -5,7 +5,7 @@
 - 언어: Kotlin · Gradle (Kotlin DSL)
 - 최소 지원: Android 7.0 (API 24) / 타깃: Android 16 (API 36)
 - 패키지: `com.saebit.viewer` · 앱 표시 이름: **새빛 뷰어**
-- 현재 버전: **v2.3.0** (versionCode 20) — 무료 문서 뷰어 + **새빛 뷰어 Pro**(Google Play Billing v8 (`billing:8.0.0`), `saebit_pro_lifetime` ₩19,000 · `saebit_pro_monthly` ₩3,900/월)
+- 현재 버전: **v2.3.0** (versionCode 21) — 무료 문서 뷰어 + **새빛 뷰어 Pro**(Google Play Billing v8 (`billing:8.0.0`), `saebit_pro_lifetime` ₩19,000 · `saebit_pro_monthly` ₩3,900/월)
 
 ## 내려받기 (폰에 설치)
 
