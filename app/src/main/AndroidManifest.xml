@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v2.3.0: 새빛 뷰어 Pro 인앱 상품(평생 이용권 · 월간 구독) — Google Play Billing -->
+    <uses-permission android:name="com.android.vending.BILLING" />
     <!-- v1.8: 앱 안 사진 선택 화면(MediaStore) — Android 13+는 READ_MEDIA_IMAGES, 12 이하는 READ_EXTERNAL_STORAGE -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <!-- v1.8.1: Android 14+ ‘일부 사진만 허용’으로도 사진 격자를 열 수 있게 -->

@@ -11,8 +11,8 @@ android {
         applicationId = "com.saebit.viewer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 19
-        versionName = "2.2.1"
+        versionCode = 20
+        versionName = "2.3.0"
         // v2.1.0: ML Kit OCR 네이티브 라이브러리(ABI당 11MB)를 실제 휴대폰용 ARM 두 개만 넣는다
         // (x86/x86_64 에뮬레이터용은 빼서 APK·AAB 크기를 줄인다)
         ndk {
@@ -60,7 +60,11 @@ android {
             } else {
                 signingConfigs.findByName("fixed")
             }
-            isMinifyEnabled = false
+            // v2.3.0: DEX 난독화(R8) 0% 경고(2027-02 기한) 해소 — 코드 축소·리소스 축소를 켠다.
+            // 리플렉션·JNI 클래스(HWP/HWPX 파서, PDFBox, ML Kit OCR, Play Billing 등)는
+            // app/proguard-rules.pro 의 keep 규칙으로 보호한다.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -131,6 +135,8 @@ dependencies {
     // v2.1.0: 사진·스캔 글자 추출(OCR) — 한국어 모델이 앱에 포함된(bundled) ML Kit Text Recognition
     // (오프라인에서도 동작, 모델을 따로 내려받지 않음. ML Kit Terms of Service)
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+    // v2.3.0: 새빛 뷰어 Pro — Google Play Billing Library v7 (일회성 평생 이용권 · 월간 구독)
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
 
     testImplementation("junit:junit:4.13.2")
 }

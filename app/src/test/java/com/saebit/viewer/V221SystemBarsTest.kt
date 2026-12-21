@@ -115,7 +115,8 @@ class V221SystemBarsTest {
         val gradleFile = listOf(File("build.gradle.kts"), File("app/build.gradle.kts"))
             .firstOrNull { it.isFile } ?: error("app/build.gradle.kts not found")
         val gradle = gradleFile.readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 19"))
-        assertTrue(gradle.contains("versionName = \"2.2.1\""))
+        // v2.3.0에서 versionCode 20 / versionName 2.3.0으로 올렸다 (V23ProTest에서 재확인)
+        assertTrue(gradle.contains("versionCode = 20"))
+        assertTrue(gradle.contains("versionName = \"2.3.0\""))
     }
 }

@@ -2356,7 +2356,8 @@ class DocumentActivity : AppCompatActivity() {
             toast(getString(R.string.stamp_pdf_only))
             return
         }
-        showStampChooser()
+        // v2.3.0: 전자서명·도장 보관함은 새빛 뷰어 Pro 혜택 — 무료면 Pro 안내 시트
+        ProGate.require(this, ProFeatures.STAMP) { showStampChooser() }
     }
 
     private fun showStampChooser() {

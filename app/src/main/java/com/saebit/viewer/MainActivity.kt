@@ -42,6 +42,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnLockToggle: MaterialButton
     private lateinit var brandBar: View
     private lateinit var btnKakaoQuick: MaterialButton
+    private lateinit var btnProPlan: View
+    private lateinit var tvProTitle: TextView
+    private lateinit var tvProDesc: TextView
+    private lateinit var tvProAction: TextView
     private lateinit var lockOverlay: View
     private lateinit var lock: AppLockController
 
@@ -169,6 +173,10 @@ class MainActivity : AppCompatActivity() {
         btnLockToggle = findViewById(R.id.btnLockToggle)
         brandBar = findViewById(R.id.brandBar)
         btnKakaoQuick = findViewById(R.id.btnKakaoQuick)
+        btnProPlan = findViewById(R.id.btnProPlan)
+        tvProTitle = findViewById(R.id.tvProTitle)
+        tvProDesc = findViewById(R.id.tvProDesc)
+        tvProAction = findViewById(R.id.tvProAction)
         lockOverlay = findViewById(R.id.lockOverlay)
 
         // v1.9.0: 새빛컨설팅 한 줄 브랜드 바 → 업무 안내 바텀시트, 옆 버튼 → 카카오톡 상담 바로 연결
@@ -176,10 +184,20 @@ class MainActivity : AppCompatActivity() {
         btnKakaoQuick.setOnClickListener { openKakaoChat() }
         // v2.0.0: 기본 내장 면허 체크리스트 · PDF 합치기/페이지 빼기
         btnChecklist.setOnClickListener { openChecklist() }
-        btnPdfTools.setOnClickListener { showPdfToolsModeDialog() }
+        // v2.3.0: 고급 도구(문서 만들기·변환 타일 4종)는 새빛 뷰어 Pro 혜택 — 무료면 Pro 안내 시트
+        btnPdfTools.setOnClickListener {
+            ProGate.require(this, ProFeatures.PDF_TOOLS) { showPdfToolsModeDialog() }
+        }
+        btnProPlan.setOnClickListener { ProGate.open(this) }
         // v2.1.0: 카메라 연속 스캔 → PDF · 글자 추출(OCR) → 한글(.hwpx)
-        btnCameraScan.setOnClickListener { launchScanCapture(ScanCaptureActivity.PURPOSE_PDF) }
-        btnOcrHwpx.setOnClickListener { showOcrSourceDialog() }
+        btnCameraScan.setOnClickListener {
+            ProGate.require(this, ProFeatures.SCAN_PDF) {
+                launchScanCapture(ScanCaptureActivity.PURPOSE_PDF)
+            }
+        }
+        btnOcrHwpx.setOnClickListener {
+            ProGate.require(this, ProFeatures.OCR) { showOcrSourceDialog() }
+        }
 
         // v1.7.2: 선택형 지문 잠금 — 첫 실행에 한 번만 묻고, 첫 화면 버튼으로 언제든 켜고 끈다.
         lock = AppLockController(this, lockOverlay) { updateLockToggle() }
@@ -210,7 +228,9 @@ class MainActivity : AppCompatActivity() {
             )
         }
         btnOpenAny.setOnClickListener { openPicker(null) }
-        btnPhotosToPdf.setOnClickListener { launchPhotoPicker() }
+        btnPhotosToPdf.setOnClickListener {
+            ProGate.require(this, ProFeatures.PHOTO_PDF) { launchPhotoPicker() }
+        }
 
         etRecentSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -240,6 +260,16 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshRecentList()
+        updateProBanner()
+    }
+
+    /** v2.3.0: Pro 배너 상태 — 결제/복원/체험 후 돌아오면 바로 ‘사용 중’으로 바뀐다 */
+    private fun updateProBanner() {
+        if (!::tvProTitle.isInitialized) return
+        val pro = ProStore.entitlement(this).isPro()
+        tvProTitle.setText(R.string.pro_banner_title)
+        tvProDesc.setText(if (pro) R.string.pro_banner_active_desc else R.string.pro_banner_desc)
+        tvProAction.setText(if (pro) R.string.pro_banner_active else R.string.pro_banner_action)
     }
 
     override fun onDestroy() {

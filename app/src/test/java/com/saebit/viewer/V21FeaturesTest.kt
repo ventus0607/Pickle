@@ -38,8 +38,9 @@ class V21FeaturesTest {
         val gradleFile = listOf(File("build.gradle.kts"), File("app/build.gradle.kts"))
             .firstOrNull { it.isFile } ?: error("app/build.gradle.kts not found from ${File(".").absolutePath}")
         val gradle = gradleFile.readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 19"))
-        assertTrue(gradle.contains("versionName = \"2.2.1\""))
+        // v2.3.0에서 versionCode 20 / versionName 2.3.0으로 올렸다 (V23ProTest에서 재확인)
+        assertTrue(gradle.contains("versionCode = 20"))
+        assertTrue(gradle.contains("versionName = \"2.3.0\""))
         assertTrue(gradle.contains("com.google.mlkit:text-recognition-korean"))
         assertTrue(gradle.contains("16.0.1"))
         // 오프라인에서도 동작하도록 모델이 들어 있는 bundled(korean) 패키지를 쓴다
